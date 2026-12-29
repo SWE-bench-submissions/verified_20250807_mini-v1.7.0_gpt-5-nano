@@ -1,0 +1,13 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 4f0290a4..05417de7 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1642,6 +1642,8 @@ class Plotter:
+                         lo = cast(float, lo) - 0.5
+                     if isinstance(b, str):
+                         hi = cast(float, hi) + 0.5
++                    if isinstance(a, str) or isinstance(b, str):
++                        ax.grid(False)
+                     ax.set(**{f"{axis}lim": (lo, hi)})
+ 
+         engine_default = None if p._target is not None else "tight"

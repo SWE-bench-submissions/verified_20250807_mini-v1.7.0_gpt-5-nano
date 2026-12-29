@@ -1,0 +1,37 @@
+diff --git a/lib/matplotlib/offsetbox.py b/lib/matplotlib/offsetbox.py
+index efa34dd078..c3a8841fde 100644
+--- a/lib/matplotlib/offsetbox.py
++++ b/lib/matplotlib/offsetbox.py
+@@ -1611,3 +1611,32 @@ class DraggableAnnotation(DraggableBase):
+         ann = self.annotation
+         ann.xyann = ann.get_transform().inverted().transform(
+             (self.ox + dx, self.oy + dy))
++# Patch: propagate gid from AnnotationBbox to its inner offsetbox and children
++def _propagated_gid(self, gid):
++    # Preserve existing gid on the container if possible
++    try:
++        super(AnnotationBbox, self).set_gid(gid)
++    except Exception:
++        pass
++
++    ob = getattr(self, "offsetbox", None)
++    if ob is not None:
++        if hasattr(ob, "set_gid"):
++            try:
++                ob.set_gid(gid)
++            except Exception:
++                pass
++        # Propagate to any children of the inner offsetbox
++        if hasattr(ob, "get_children"):
++            for ch in ob.get_children():
++                if hasattr(ch, "set_gid"):
++                    try:
++                        ch.set_gid(gid)
++                    except Exception:
++                        pass
++
++# Attach the propagation to the AnnotationBbox class
++try:
++    AnnotationBbox.set_gid = _propagated_gid
++except Exception:
++    pass

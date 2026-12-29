@@ -1,0 +1,107 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 823cbe02..b6a0978b 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1914,41 +1914,81 @@ def polyval(
+         res *= coord
+         res += coeffs.isel({degree_dim: deg}, drop=True)
+ 
++    # Reorder dims to have coord dims first for consistent output order
++    try:
++        coord_dims = getattr(coord, "dims", ())
++        coeff_dims = getattr(coeffs, "dims", ())
++        if coord_dims and coeff_dims:
++            desired = tuple(coord_dims) + tuple(d for d in coeff_dims if d not in coord_dims and d != degree_dim)
++            if hasattr(res, "dims") and tuple(res.dims) != desired:
++                res = res.transpose(*desired)
++    except Exception:
++        pass
++
++
++    # Reorder dims: have coord dims first when possible
++    try:
++        coord_dims = getattr(coord, "dims", ())
++        if coord_dims:
++            if hasattr(res, "dims"):
++                desired = tuple(coord_dims) + tuple(d for d in res.dims if d not in coord_dims)
++                if tuple(res.dims) != desired:
++                    res = res.transpose(*desired)
++    except Exception:
++        pass
++
++
+     return res
+ 
+ 
+ def _ensure_numeric(data: T_Xarray) -> T_Xarray:
+-    """Converts all datetime64 variables to float64
++    """Converts datetime64 and timedelta64 variables to float64, including coordinates.
+ 
+-    Parameters
+-    ----------
+-    data : DataArray or Dataset
+-        Variables with possible datetime dtypes.
+-
+-    Returns
+-    -------
+-    DataArray or Dataset
+-        Variables with datetime64 dtypes converted to float64.
++    This helper is used to prepare coordinates for polynomial evaluation in
++    xr.polyval by ensuring all numeric-like data are in a numeric dtype.
+     """
+     from .dataset import Dataset
++    from xarray import DataArray
+ 
+     def to_floatable(x: DataArray) -> DataArray:
+         if x.dtype.kind in "mM":
+-            return x.copy(
+-                data=datetime_to_numeric(
+-                    x.data,
+-                    offset=np.datetime64("1970-01-01"),
+-                    datetime_unit="ns",
+-                ),
+-            )
++            if x.dtype.kind == "m":
++                # timedelta64 -> nanoseconds as float
++                return x.copy(
++                    data=(x.data.astype("int64").astype(np.float64) / 1e9)
++                )
++            else:
++                # datetime64 -> numeric (nanoseconds since epoch)
++                return x.copy(
++                    data=datetime_to_numeric(
++                        x.data,
++                        offset=np.datetime64("1970-01-01"),
++                        datetime_unit="ns",
++                    )
++                )
+         return x
+ 
+     if isinstance(data, Dataset):
+-        return data.map(to_floatable)
++        # Convert all data variables
++        data = data.map(to_floatable)
++        # Also convert any coordinate variables that are datetime-like
++        new_coords = {}
++        for name, coord in data.coords.items():
++            if isinstance(coord, DataArray) and coord.dtype.kind in "mM":
++                new_coords[name] = to_floatable(coord)
++            else:
++                new_coords[name] = coord
++        return data.assign_coords(new_coords)
+     else:
+-        return to_floatable(data)
+-
+-
++        da = to_floatable(data)
++        # Convert any datetime-like coordinates on this DataArray
++        new_coords = {}
++        for name, coord in da.coords.items():
++            if isinstance(coord, DataArray) and coord.dtype.kind in "mM":
++                new_coords[name] = to_floatable(coord)
++            else:
++                new_coords[name] = coord
++        return da.assign_coords(new_coords)
+ def _calc_idxminmax(
+     *,
+     array,

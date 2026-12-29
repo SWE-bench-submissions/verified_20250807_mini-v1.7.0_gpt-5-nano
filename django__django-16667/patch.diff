@@ -1,0 +1,293 @@
+diff --git a/django/core/cache/backends/base.py b/django/core/cache/backends/base.py
+index eb4b3eac6d..779ace0343 100644
+--- a/django/core/cache/backends/base.py
++++ b/django/core/cache/backends/base.py
+@@ -61,7 +61,7 @@ class BaseCache:
+         if timeout is not None:
+             try:
+                 timeout = int(timeout)
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, OverflowError):
+                 timeout = 300
+         self.default_timeout = timeout
+ 
+@@ -69,13 +69,13 @@ class BaseCache:
+         max_entries = params.get("max_entries", options.get("MAX_ENTRIES", 300))
+         try:
+             self._max_entries = int(max_entries)
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             self._max_entries = 300
+ 
+         cull_frequency = params.get("cull_frequency", options.get("CULL_FREQUENCY", 3))
+         try:
+             self._cull_frequency = int(cull_frequency)
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             self._cull_frequency = 3
+ 
+         self.key_prefix = params.get("KEY_PREFIX", "")
+diff --git a/django/core/handlers/wsgi.py b/django/core/handlers/wsgi.py
+index c2b7cc2b6f..a83bb7fd3d 100644
+--- a/django/core/handlers/wsgi.py
++++ b/django/core/handlers/wsgi.py
+@@ -76,7 +76,7 @@ class WSGIRequest(HttpRequest):
+         self._set_content_type_params(environ)
+         try:
+             content_length = int(environ.get("CONTENT_LENGTH"))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             content_length = 0
+         self._stream = LimitedStream(self.environ["wsgi.input"], content_length)
+         self._read_started = False
+diff --git a/django/core/servers/basehttp.py b/django/core/servers/basehttp.py
+index 6afe17cec4..5b7711fee3 100644
+--- a/django/core/servers/basehttp.py
++++ b/django/core/servers/basehttp.py
+@@ -123,7 +123,7 @@ class ServerHandler(simple_server.ServerHandler):
+         """
+         try:
+             content_length = int(environ.get("CONTENT_LENGTH"))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             content_length = 0
+         super().__init__(
+             LimitedStream(stdin, content_length), stdout, stderr, environ, **kwargs
+diff --git a/django/db/backends/sqlite3/_functions.py b/django/db/backends/sqlite3/_functions.py
+index 7e86950f7d..7ef184b5dd 100644
+--- a/django/db/backends/sqlite3/_functions.py
++++ b/django/db/backends/sqlite3/_functions.py
+@@ -147,7 +147,7 @@ def _sqlite_time_trunc(lookup_type, dt, tzname, conn_tzname):
+     if dt_parsed is None:
+         try:
+             dt = typecast_time(dt)
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             return None
+     else:
+         dt = dt_parsed
+@@ -228,7 +228,7 @@ def _sqlite_time_extract(lookup_type, dt):
+         return None
+     try:
+         dt = typecast_time(dt)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return None
+     return getattr(dt, lookup_type)
+ 
+@@ -255,7 +255,7 @@ def _sqlite_format_dtdelta(connector, lhs, rhs):
+     try:
+         real_lhs = _sqlite_prepare_dtdelta_param(connector, lhs)
+         real_rhs = _sqlite_prepare_dtdelta_param(connector, rhs)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return None
+     if connector == "+":
+         # typecast_timestamp() returns a date or a datetime without timezone.
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+index 003fb5ca6b..f6ac09957a 100644
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -327,7 +327,7 @@ class IntegerField(Field):
+         # Strip trailing decimal and zeros.
+         try:
+             value = int(self.re_decimal.sub("", str(value)))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             raise ValidationError(self.error_messages["invalid"], code="invalid")
+         return value
+ 
+@@ -360,7 +360,7 @@ class FloatField(IntegerField):
+             value = formats.sanitize_separators(value)
+         try:
+             value = float(value)
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             raise ValidationError(self.error_messages["invalid"], code="invalid")
+         return value
+ 
+@@ -453,7 +453,7 @@ class BaseTemporalField(Field):
+         for format in self.input_formats:
+             try:
+                 return self.strptime(value, format)
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, OverflowError):
+                 continue
+         raise ValidationError(self.error_messages["invalid"], code="invalid")
+ 
+diff --git a/django/forms/models.py b/django/forms/models.py
+index a8e6432f2a..22055020c3 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -1613,7 +1613,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
+         for pk in value:
+             try:
+                 self.queryset.filter(**{key: pk})
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, OverflowError):
+                 raise ValidationError(
+                     self.error_messages["invalid_pk_value"],
+                     code="invalid_pk_value",
+diff --git a/django/forms/widgets.py b/django/forms/widgets.py
+index 842b73e95c..87081227fa 100644
+--- a/django/forms/widgets.py
++++ b/django/forms/widgets.py
+@@ -1156,7 +1156,16 @@ class SelectDateWidget(Widget):
+             input_format = get_format("DATE_INPUT_FORMATS")[0]
+             input_format = formats.sanitize_strftime_format(input_format)
+             try:
+-                date_value = datetime.date(int(y), int(m), int(d))
++                try:
++                    yi = int(y)
++                    mi = int(m)
++                    di = int(d)
++                except (ValueError, TypeError, OverflowError):
++                    return ''
++                try:
++                    date_value = datetime.date(yi, mi, di)
++                except (ValueError, TypeError, OverflowError):
++                    return ''
+             except ValueError:
+                 # Return pseudo-ISO dates with zeros for any unselected values,
+                 # e.g. '2017-0-23'.
+diff --git a/django/http/multipartparser.py b/django/http/multipartparser.py
+index 5ab63455ef..7c5d93da20 100644
+--- a/django/http/multipartparser.py
++++ b/django/http/multipartparser.py
+@@ -92,7 +92,7 @@ class MultiPartParser:
+         # to receive.
+         try:
+             content_length = int(META.get("CONTENT_LENGTH", 0))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             content_length = 0
+ 
+         if content_length < 0:
+diff --git a/django/http/response.py b/django/http/response.py
+index 3b611e78f5..45b97c61c9 100644
+--- a/django/http/response.py
++++ b/django/http/response.py
+@@ -132,7 +132,7 @@ class HttpResponseBase:
+         if status is not None:
+             try:
+                 self.status_code = int(status)
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, OverflowError):
+                 raise TypeError("HTTP status code must be an integer.")
+ 
+             if not 100 <= self.status_code <= 599:
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+index d446b54ade..49984bf505 100644
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -276,7 +276,7 @@ def stringformat(value, arg):
+         value = str(value)
+     try:
+         return ("%" + str(arg)) % value
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return ""
+ 
+ 
+@@ -607,7 +607,7 @@ def length(value):
+     """Return the length of the value - useful for lists."""
+     try:
+         return len(value)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return 0
+ 
+ 
+@@ -621,7 +621,7 @@ def length_is(value, arg):
+     )
+     try:
+         return len(value) == int(arg)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return ""
+ 
+ 
+@@ -645,7 +645,7 @@ def slice_filter(value, arg):
+                 bits.append(int(x))
+         return value[slice(*bits)]
+ 
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return value  # Fail silently.
+ 
+ 
+@@ -730,7 +730,7 @@ def add(value, arg):
+     """Add the arg to the value."""
+     try:
+         return int(value) + int(arg)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         try:
+             return value + arg
+         except Exception:
+@@ -800,7 +800,7 @@ def timesince_filter(value, arg=None):
+         if arg:
+             return timesince(value, arg)
+         return timesince(value)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return ""
+ 
+ 
+@@ -811,7 +811,7 @@ def timeuntil_filter(value, arg=None):
+         return ""
+     try:
+         return timeuntil(value, arg)
+-    except (ValueError, TypeError):
++    except (ValueError, TypeError, OverflowError):
+         return ""
+ 
+ 
+diff --git a/django/template/defaulttags.py b/django/template/defaulttags.py
+index b10a811c7c..ae4adc78f3 100644
+--- a/django/template/defaulttags.py
++++ b/django/template/defaulttags.py
+@@ -330,7 +330,7 @@ class LoremNode(Node):
+     def render(self, context):
+         try:
+             count = int(self.count.resolve(context))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             count = 1
+         if self.method == "w":
+             return words(count, common=self.common)
+@@ -504,7 +504,7 @@ class WidthRatioNode(Node):
+             max_width = int(self.max_width.resolve(context))
+         except VariableDoesNotExist:
+             return ""
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             raise TemplateSyntaxError("widthratio final argument must be a number")
+         try:
+             value = float(value)
+diff --git a/django/templatetags/cache.py b/django/templatetags/cache.py
+index 1c48db7ce9..03693ee4e1 100644
+--- a/django/templatetags/cache.py
++++ b/django/templatetags/cache.py
+@@ -23,7 +23,7 @@ class CacheNode(Node):
+         if expire_time is not None:
+             try:
+                 expire_time = int(expire_time)
+-            except (ValueError, TypeError):
++            except (ValueError, TypeError, OverflowError):
+                 raise TemplateSyntaxError(
+                     '"cache" tag got a non-integer timeout value: %r' % expire_time
+                 )
+diff --git a/tests/sessions_tests/models.py b/tests/sessions_tests/models.py
+index 6eda26f22a..d8db340276 100644
+--- a/tests/sessions_tests/models.py
++++ b/tests/sessions_tests/models.py
+@@ -35,7 +35,7 @@ class SessionStore(DBStore):
+ 
+         try:
+             account_id = int(data.get("_auth_user_id"))
+-        except (ValueError, TypeError):
++        except (ValueError, TypeError, OverflowError):
+             account_id = None
+         obj.account_id = account_id
+ 

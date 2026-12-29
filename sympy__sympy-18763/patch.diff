@@ -1,0 +1,33 @@
+diff --git a/scripts/reproduce_subs_latex.py b/scripts/reproduce_subs_latex.py
+new file mode 100644
+index 0000000000..c21f07bd07
+--- /dev/null
++++ b/scripts/reproduce_subs_latex.py
+@@ -0,0 +1,4 @@
++from sympy import Subs, latex
++from sympy.abc import x, y
++expr = 3*Subs(-x + y, (x,), (1,))
++print(latex(expr))
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+index 47e3a56ae8..ed140603a7 100644
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -2205,6 +2205,18 @@ def mystr(expr, **settings):
+         obj._expr = expr.xreplace(dict(reps))
+         return obj
+ 
++    def _latex(self, printer=None):
++        from sympy import latex as _latex_default
++        inner = _latex_default(self.expr) if printer is None else printer._print(self.expr)
++        inner = r"\left(" + inner + r"\right)"
++        if len(self.variables) == 1 and len(self.point) == 1:
++            vi = _latex_default(self.variables[0])
++            pi = _latex_default(self.point[0])
++            pt = vi + "=" + pi
++        else:
++            pt = _latex_default(self.point) if printer is None else printer._print(self.point)
++        return r"\left. " + inner + r"\right|_{\substack{ " + pt + " }}"
++
+     def _eval_is_commutative(self):
+         return self.expr.is_commutative
+ 

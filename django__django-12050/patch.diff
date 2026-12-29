@@ -1,0 +1,48 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index ea51912e8b..58defaf5a1 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1056,26 +1056,24 @@ class Query(BaseExpression):
+             if isinstance(value, F):
+                 kwargs['simple_col'] = simple_col
+             value = value.resolve_expression(self, **kwargs)
+-        elif isinstance(value, (list, tuple)):
+-            # The items of the iterable may be expressions and therefore need
+-            # to be resolved independently.
+-            resolved_values = []
+-            for sub_value in value:
+-                if hasattr(sub_value, 'resolve_expression'):
+-                    if isinstance(sub_value, F):
+-                        resolved_values.append(sub_value.resolve_expression(
+-                            self, reuse=can_reuse, allow_joins=allow_joins,
+-                            simple_col=simple_col,
+-                        ))
+-                    else:
+-                        resolved_values.append(sub_value.resolve_expression(
+-                            self, reuse=can_reuse, allow_joins=allow_joins,
+-                        ))
++        orig_type = type(value)
++        # The items of the iterable may be expressions and therefore need
++        # to be resolved independently.
++        resolved_values = []
++        for sub_value in value:
++            if hasattr(sub_value, 'resolve_expression'):
++                if isinstance(sub_value, F):
++                    resolved_values.append(sub_value.resolve_expression(
++                        self, reuse=can_reuse, allow_joins=allow_joins,
++                        simple_col=simple_col,
++                    ))
+                 else:
+-                    resolved_values.append(sub_value)
+-            value = tuple(resolved_values)
+-        return value
+-
++                    resolved_values.append(sub_value.resolve_expression(
++                        self, reuse=can_reuse, allow_joins=allow_joins,
++                    ))
++            else:
++                resolved_values.append(sub_value)
++        value = orig_type(resolved_values)
+     def solve_lookup_type(self, lookup):
+         """
+         Solve the lookup type from the lookup (e.g.: 'foobar__id__icontains').

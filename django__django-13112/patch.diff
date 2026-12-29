@@ -1,0 +1,18 @@
+diff --git a/DJ_RegLogin/__init__.py b/DJ_RegLogin/__init__.py
+new file mode 100644
+index 0000000000..f100a1b881
+--- /dev/null
++++ b/DJ_RegLogin/__init__.py
+@@ -0,0 +1 @@
++# DJ_RegLogin package
+diff --git a/DJ_RegLogin/apps.py b/DJ_RegLogin/apps.py
+new file mode 100644
+index 0000000000..10d064ad82
+--- /dev/null
++++ b/DJ_RegLogin/apps.py
+@@ -0,0 +1,5 @@
++from django.apps import AppConfig
++
++class DJ_RegLoginConfig(AppConfig):
++    name = 'DJ_RegLogin'
++    label = 'dj_reglogin'

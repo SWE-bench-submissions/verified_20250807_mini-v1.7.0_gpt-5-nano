@@ -1,0 +1,49 @@
+diff --git a/django/core/handlers/asgi.py b/django/core/handlers/asgi.py
+index 7fbabe4510..7f819f92b5 100644
+--- a/django/core/handlers/asgi.py
++++ b/django/core/handlers/asgi.py
+@@ -1,4 +1,5 @@
+ import logging
++import asyncio
+ import sys
+ import tempfile
+ import traceback
+@@ -159,6 +160,8 @@ class ASGIHandler(base.BaseHandler):
+             return
+         # Get the response, using the async mode of BaseHandler.
+         response = await self.get_response_async(request)
++        if asyncio.iscoroutine(response):
++            response = await response
+         response._handler_class = self.__class__
+         # Increase chunk size on file responses (ASGI servers handles low-level
+         # chunking).
+diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py
+index 169df6b3cf..854216bfa4 100644
+--- a/django/core/handlers/base.py
++++ b/django/core/handlers/base.py
+@@ -183,7 +183,11 @@ class BaseHandler:
+                     raise
+ 
+         # Complain if the view returned None (a common error).
+-        self.check_response(response, callback)
++                # If the view returned a coroutine object, await it to resolve to a Response
++        if asyncio.iscoroutine(response):
++            response = await response
++
++self.check_response(response, callback)
+ 
+         # If the response supports deferred rendering, apply template
+         # response middleware and then render the response
+@@ -238,7 +242,11 @@ class BaseHandler:
+                     raise
+ 
+         # Complain if the view returned None or an uncalled coroutine.
+-        self.check_response(response, callback)
++                # If the view returned a coroutine object, await it to resolve to a Response
++        if asyncio.iscoroutine(response):
++            response = await response
++
++self.check_response(response, callback)
+ 
+         # If the response supports deferred rendering, apply template
+         # response middleware and then render the response

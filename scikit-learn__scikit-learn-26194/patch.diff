@@ -1,0 +1,13 @@
+diff --git a/sklearn/metrics/_ranking.py b/sklearn/metrics/_ranking.py
+index 0cdead923..a27fd172d 100644
+--- a/sklearn/metrics/_ranking.py
++++ b/sklearn/metrics/_ranking.py
+@@ -1103,6 +1103,8 @@ def roc_curve(
+     else:
+         tpr = tps / tps[-1]
+ 
++    if thresholds.max() > 1:
++        thresholds = thresholds.clip(0, 1)
+     return fpr, tpr, thresholds
+ 
+ 

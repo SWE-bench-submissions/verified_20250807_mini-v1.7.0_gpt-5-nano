@@ -1,0 +1,26 @@
+diff --git a/django/db/migrations/loader.py b/django/db/migrations/loader.py
+index 95a5062ec9..f7a077d543 100644
+--- a/django/db/migrations/loader.py
++++ b/django/db/migrations/loader.py
+@@ -90,16 +90,17 @@ class MigrationLoader:
+             else:
+                 # Empty directories are namespaces.
+                 # getattr() needed on PY36 and older (replace w/attribute access).
+-                if getattr(module, '__file__', None) is None:
++                has_path = hasattr(module, '__path__')
++                path_is_list = has_path and isinstance(module.__path__, list)
++                if getattr(module, '__file__', None) is None and not path_is_list:
+                     self.unmigrated_apps.add(app_config.label)
+                     continue
+-                # Module is not a package (e.g. migrations.py).
+-                if not hasattr(module, '__path__'):
++                if not has_path:
+                     self.unmigrated_apps.add(app_config.label)
+                     continue
+-                # Force a reload if it's already loaded (tests need this)
+                 if was_loaded:
+                     reload(module)
++
+             self.migrated_apps.add(app_config.label)
+             migration_names = {
+                 name for _, name, is_pkg in pkgutil.iter_modules(module.__path__)

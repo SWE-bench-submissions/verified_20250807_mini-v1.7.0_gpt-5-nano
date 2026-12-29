@@ -1,0 +1,26 @@
+diff --git a/sphinx/writers/text.py b/sphinx/writers/text.py
+index 8e3d9df24..7666aaa34 100644
+--- a/sphinx/writers/text.py
++++ b/sphinx/writers/text.py
+@@ -509,7 +509,7 @@ class TextTranslator(SphinxTranslator):
+             text = self.get_section_number_string(node) + text
+         self.stateindent.pop()
+         title = ['', text, '%s' % (char * column_width(text)), '']
+-        if len(self.states) == 2 and len(self.states[-1]) == 0:
++        if len(self.states) >= 2 and len(self.states[-1]) == 0:
+             # remove an empty line before title if it is first section title in the document
+             title.pop(0)
+         self.states[-1].append((0, title))
+diff --git a/tox.ini b/tox.ini
+index 512aa5f74..84c8093a3 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -24,7 +24,7 @@ setenv =
+     PYTHONWARNINGS = error
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -X warn_default_encoding -m pytest --durations 25 {posargs}
++    python -X dev -X warn_default_encoding -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:docs]
+ basepython = python3

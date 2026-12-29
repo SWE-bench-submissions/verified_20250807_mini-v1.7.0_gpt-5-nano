@@ -1,0 +1,13 @@
+diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py
+index 6516aa7c2e..63bc0a1d86 100644
+--- a/lib/matplotlib/contour.py
++++ b/lib/matplotlib/contour.py
+@@ -906,6 +906,8 @@ class ContourSet(cm.ScalarMappable, ContourLabeler):
+ 
+     def __getstate__(self):
+         state = self.__dict__.copy()
++        if 'canvas' in state:
++            state.pop('canvas', None)
+         # the C object _contour_generator cannot currently be pickled. This
+         # isn't a big issue as it is not actually used once the contour has
+         # been calculated.

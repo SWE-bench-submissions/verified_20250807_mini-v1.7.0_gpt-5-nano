@@ -1,0 +1,14 @@
+diff --git a/django/db/models/enums.py b/django/db/models/enums.py
+index bbe362a6ab..c05dff8457 100644
+--- a/django/db/models/enums.py
++++ b/django/db/models/enums.py
+@@ -69,7 +69,4 @@ class IntegerChoices(int, Choices):
+ 
+ 
+ class TextChoices(str, Choices):
+-    """Class for creating enumerated string choices."""
+-
+-    def _generate_next_value_(name, start, count, last_values):
+-        return name
++    def __str__(self) -> str:\n        return self.value\n
+\ No newline at end of file

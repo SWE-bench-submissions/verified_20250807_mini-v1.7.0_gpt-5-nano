@@ -1,0 +1,102 @@
+diff --git a/django/contrib/gis/gdal/field.py b/django/contrib/gis/gdal/field.py
+index 8fc731acc6..a0291725da 100644
+--- a/django/contrib/gis/gdal/field.py
++++ b/django/contrib/gis/gdal/field.py
+@@ -110,6 +110,8 @@ class Field(GDALBase):
+ 
+ 
+ # ### The Field sub-classes for each OGR Field type. ###
++    def __hash__(self):
++        return object.__hash__(self)
+ class OFTInteger(Field):
+     _bit64 = False
+ 
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 6f26dff0e0..e5ee28fc02 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -606,7 +606,7 @@ class F(Combinable):
+         return self.__class__ == other.__class__ and self.name == other.name
+ 
+     def __hash__(self):
+-        return hash(self.name)
++        return object.__hash__(self)
+ 
+ 
+ class ResolvedOuterRef(F):
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index 88c9ca9f28..907ca37191 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -86,6 +86,9 @@ def return_None():
+ class Field(RegisterLookupMixin):
+     """Base class for all field types"""
+ 
++
++    def __hash__(self):
++        return object.__hash__(self)
+     # Designates whether empty strings fundamentally are allowed at the
+     # database level.
+     empty_strings_allowed = True
+@@ -541,13 +544,6 @@ class Field(RegisterLookupMixin):
+                 )
+         return NotImplemented
+ 
+-    def __hash__(self):
+-        return hash((
+-            self.creation_counter,
+-            self.model._meta.app_label if hasattr(self, 'model') else None,
+-            self.model._meta.model_name if hasattr(self, 'model') else None,
+-        ))
+-
+     def __deepcopy__(self, memodict):
+         # We don't have to deepcopy very much here, since most things are not
+         # intended to be altered after initial creation.
+@@ -949,6 +945,8 @@ class Field(RegisterLookupMixin):
+         return getattr(obj, self.attname)
+ 
+ 
++    def __hash__(self):
++        return object.__hash__(self)
+ class BooleanField(Field):
+     empty_strings_allowed = False
+     default_error_messages = {
+diff --git a/django/db/models/fields/files.py b/django/db/models/fields/files.py
+index 18900f7b85..0182708e36 100644
+--- a/django/db/models/fields/files.py
++++ b/django/db/models/fields/files.py
+@@ -29,7 +29,7 @@ class FieldFile(File):
+         return self.name == other
+ 
+     def __hash__(self):
+-        return hash(self.name)
++        return object.__hash__(self)
+ 
+     # The standard File contains most of the necessary properties, but
+     # FieldFiles can be instantiated without a name, so that needs to
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+index 65d6a9ec82..b4fec872de 100644
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -207,6 +207,8 @@ class Field:
+         return result
+ 
+ 
++    def __hash__(self):
++        return object.__hash__(self)
+ class CharField(Field):
+     def __init__(self, *, max_length=None, min_length=None, strip=True, empty_value='', **kwargs):
+         self.max_length = max_length
+diff --git a/tests/model_fields/tests.py b/tests/model_fields/tests.py
+index 5208b40dc9..357672ace0 100644
+--- a/tests/model_fields/tests.py
++++ b/tests/model_fields/tests.py
+@@ -17,6 +17,8 @@ class Nested:
+         pass
+ 
+ 
++    def __hash__(self):
++        return object.__hash__(self)
+ class BasicFieldTests(SimpleTestCase):
+ 
+     def test_show_hidden_initial(self):

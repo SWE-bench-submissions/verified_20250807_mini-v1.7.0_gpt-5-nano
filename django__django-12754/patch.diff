@@ -1,0 +1,39 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 30616c0172..42d1366674 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -16,6 +16,25 @@ from django.utils.topological_sort import stable_topological_sort
+ 
+ 
+ class MigrationAutodetector:
++
++    def _fix_migration_order(self):
++        # Reorder migrations to move RemoveField before CreateModel when moving fields to a subclass
++        for app_label, migrations in self.migrations.items():
++            for migration in migrations:
++                ops = getattr(migration, 'operations', [])
++                if not ops:
++                    continue
++                has_rm = any(isinstance(op, operations.RemoveField) for op in ops)
++                has_cm = any(isinstance(op, operations.CreateModel) for op in ops)
++                if has_rm and has_cm:
++                    rm_indices = [i for i,op in enumerate(ops) if isinstance(op, operations.RemoveField)]
++                    cm_indices = [i for i,op in enumerate(ops) if isinstance(op, operations.CreateModel)]
++                    if rm_indices and cm_indices:
++                        first_cm = min(cm_indices)
++                        if any(i > first_cm for i in rm_indices):
++                            rm_ops = [ops[i] for i in rm_indices]
++                            rest = [op for i,op in enumerate(ops) if i not in set(rm_indices)]
++                            migration.operations = rm_ops + rest
+     """
+     Take a pair of ProjectStates and compare them to see what the first would
+     need doing to make it match the second (the second usually being the
+@@ -434,7 +453,7 @@ class MigrationAutodetector:
+         else:
+             raise ValueError("Can't handle dependency %r" % (dependency,))
+ 
+-    def add_operation(self, app_label, operation, dependencies=None, beginning=False):
++    def add_operation(self, app_label, operation, dependencies=None, beginning=True):
+         # Dependencies are (app_label, model_name, field_name, create/delete as True/False)
+         operation._auto_deps = dependencies or []
+         if beginning:

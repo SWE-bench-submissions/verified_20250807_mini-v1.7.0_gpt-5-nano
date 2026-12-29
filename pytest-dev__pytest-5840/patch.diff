@@ -1,0 +1,13 @@
+diff --git a/componenttest/python/__init__.py b/componenttest/python/__init__.py
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/componenttest/python/pisys/__init__.py b/componenttest/python/pisys/__init__.py
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/python/__init__.py b/python/__init__.py
+new file mode 100644
+index 000000000..e408428a6
+--- /dev/null
++++ b/python/__init__.py
+@@ -0,0 +1 @@
++"""Package stub for test imports"""

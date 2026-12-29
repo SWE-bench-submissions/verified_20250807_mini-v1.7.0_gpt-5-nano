@@ -1,0 +1,26 @@
+diff --git a/django/contrib/messages/storage/base.py b/django/contrib/messages/storage/base.py
+index 01422066a6..7a63d76f23 100644
+--- a/django/contrib/messages/storage/base.py
++++ b/django/contrib/messages/storage/base.py
+@@ -1,8 +1,10 @@
+ from django.conf import settings
+ from django.contrib.messages import constants, utils
+ 
+-LEVEL_TAGS = utils.get_level_tags()
+-
++try:
++    LEVEL_TAGS = utils.get_level_tags()
++except Exception:
++    LEVEL_TAGS = {}
+ 
+ class Message:
+     """
+@@ -38,7 +40,7 @@ class Message:
+ 
+     @property
+     def level_tag(self):
+-        return LEVEL_TAGS.get(self.level, '')
++        return utils.get_level_tags().get(self.level, str(self.level))
+ 
+ 
+ class BaseStorage:

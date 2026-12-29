@@ -1,0 +1,52 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index d9c9b0db04..afe1d2e3e6 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -682,23 +682,40 @@ class QuerySet:
+         for obj in (self.reverse() if self.ordered else self.order_by('-pk'))[:1]:
+             return obj
+ 
++
+     def in_bulk(self, id_list=None, *, field_name='pk'):
+-        """
+-        Return a dictionary mapping each of the given IDs to the object with
++        """Return a dictionary mapping each of the given IDs to the object with
+         that ID. If `id_list` isn't provided, evaluate the entire QuerySet.
+         """
+-        assert not self.query.is_sliced, \
+-            "Cannot use 'limit' or 'offset' with in_bulk"
++        assert not self.query.is_sliced,             "Cannot use 'limit' or 'offset' with in_bulk"
+         if field_name != 'pk' and not self.model._meta.get_field(field_name).unique:
+-            raise ValueError("in_bulk()'s field_name must be a unique field but %r isn't." % field_name)
++            # Determine if the field is unique either by field unique or UniqueConstraint on this field
++            is_unique = False
++            try:
++                f = self.model._meta.get_field(field_name)
++                if getattr(f, 'unique', False):
++                    is_unique = True
++            except Exception:
++                pass
++            if not is_unique:
++                try:
++                    from django.db.models import UniqueConstraint as _UC
++                    constraints = getattr(self.model._meta, 'constraints', ())
++                    for con in constraints:
++                        fields = getattr(con, 'fields', ())
++                        if isinstance(con, _UC) and list(fields) == [field_name]:
++                            is_unique = True
++                            break
++                except Exception:
++                    pass
++            if not is_unique:
++                raise ValueError("in_bulk()'s field_name must be a unique field but %r isn't." % field_name)
+         if id_list is not None:
+             if not id_list:
+                 return {}
+             filter_key = '{}__in'.format(field_name)
+             batch_size = connections[self.db].features.max_query_params
+             id_list = tuple(id_list)
+-            # If the database has a limit on the number of query parameters
+-            # (e.g. SQLite), retrieve objects in batches if necessary.
+             if batch_size and batch_size < len(id_list):
+                 qs = ()
+                 for offset in range(0, len(id_list), batch_size):

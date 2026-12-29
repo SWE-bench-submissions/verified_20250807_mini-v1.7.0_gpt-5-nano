@@ -1,0 +1,39 @@
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+index 136ed5a478..6bcb752556 100644
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -799,6 +799,34 @@ class Permutation(Basic):
+     _rank = None
+ 
+     def __new__(cls, *args, **kwargs):
++
++        # Support left-to-right composition of non-disjoint cycles
++        # If a single argument is a sequence of cycles (each a sequence),
++        # interpret as a disjoint-cycle input that should be composed left-to-right.
++        if len(args) == 1 and isinstance(args[0], (list, tuple)):
++            inner = args[0]
++            if inner and all(isinstance(c, (list, tuple)) for c in inner):
++                # Determine size
++                max_elem = -1
++                for c in inner:
++                    if not c:
++                        continue
++                    cyc_list = [int(x) for x in c]
++                    if cyc_list:
++                        m = max(cyc_list)
++                        if m > max_elem:
++                            max_elem = m
++                n = kwargs.get('size', None)
++                if n is None:
++                    n = max_elem + 1 if max_elem >= 0 else 0
++                arr = list(range(n))
++                for cyc in inner:
++                    cyc_list = [int(x) for x in cyc]
++                    if not cyc_list:
++                        continue
++                    cyc_map = {cyc_list[i]: cyc_list[(i+1) % len(cyc_list)] for i in range(len(cyc_list))}
++                    arr = [cyc_map.get(x, x) for x in arr]
++                return _af_new(arr)
+         """
+         Constructor for the Permutation object from a list or a
+         list of lists in which all elements of the permutation may

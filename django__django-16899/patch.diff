@@ -1,0 +1,18 @@
+diff --git a/django/contrib/admin/checks.py b/django/contrib/admin/checks.py
+index c395b0bde2..8c194ed4b5 100644
+--- a/django/contrib/admin/checks.py
++++ b/django/contrib/admin/checks.py
+@@ -772,11 +772,12 @@ class BaseModelAdminChecks:
+                 return [
+                     checks.Error(
+                         "The value of '%s' is not a callable, an attribute of "
+-                        "'%s', or an attribute of '%s'."
++                        "'%s', or an attribute of '%s'. Field: '%s'."
+                         % (
+                             label,
+                             obj.__class__.__name__,
+                             obj.model._meta.label,
++                            field_name,
+                         ),
+                         obj=obj.__class__,
+                         id="admin.E035",

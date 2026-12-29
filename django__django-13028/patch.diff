@@ -1,0 +1,18 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index ce18098fd2..bf1ae68602 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1124,6 +1124,13 @@ class Query(BaseExpression):
+ 
+     def check_filterable(self, expression):
+         """Raise an error if expression cannot be used in a WHERE clause."""
++        # If the RHS is a Django model instance, allow it in filters.
++        try:
++            from django.db.models import Model  # local import to avoid circulars during import
++        except Exception:
++            Model = None
++        if Model is not None and isinstance(expression, Model):
++            return
+         if not getattr(expression, 'filterable', True):
+             raise NotSupportedError(
+                 expression.__class__.__name__ + ' is disallowed in the filter '

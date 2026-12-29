@@ -1,0 +1,21 @@
+diff --git a/pylint/pyreverse/diagrams.py b/pylint/pyreverse/diagrams.py
+index bf9f67af6..9a8da30ff 100644
+--- a/pylint/pyreverse/diagrams.py
++++ b/pylint/pyreverse/diagrams.py
+@@ -92,8 +92,15 @@ class ClassDiagram(Figure, FilterMixIn):
+             if not self.show_attr(node_name):
+                 continue
+             names = self.class_names(associated_nodes)
++            type_parts = []
+             if names:
+-                node_name = "{} : {}".format(node_name, ", ".join(names))
++                type_parts.extend(names)
++            # include any plain string type hints or other textual hints present in the infer results
++            for an in associated_nodes:
++                if isinstance(an, str):
++                    type_parts.append(an)
++            if type_parts:
++                node_name = "{} : {}".format(node_name, ", ".join(type_parts))
+             attrs.append(node_name)
+         return sorted(attrs)
+ 

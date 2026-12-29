@@ -1,0 +1,127 @@
+{
+  "info": {
+    "exit_status": "Submitted",
+    "submission": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex ee45bb941e..f17f98c511 100644\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -763,8 +763,9 @@ class Field(RegisterLookupMixin):\n             if not getattr(cls, self.attname, None):\n                 setattr(cls, self.attname, self.descriptor_class(self))\n         if self.choices is not None:\n-            setattr(cls, 'get_%s_display' % self.name,\n-                    partialmethod(cls._get_FIELD_display, field=self))\n+            method_name = 'get_%s_display' % self.name\n+            if not hasattr(cls, method_name):\n+                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\n \n     def get_filter_kwargs_for_object(self, obj):\n         \"\"\"",
+    "model_stats": {
+      "instance_cost": 0.01233079,
+      "api_calls": 13
+    },
+    "mini_version": "1.7.0"
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a helpful assistant that can interact multiple times with a computer shell to solve programming tasks.\nYour response must contain exactly ONE bash code block with ONE command (or commands connected with && or ||).\n\nInclude a THOUGHT section before your command where you explain your reasoning process.\nFormat your response as shown in <format_example>.\n\n<format_example>\nTHOUGHT: Your reasoning and analysis here\n\n```bash\nyour_command_here\n```\n</format_example>\n\nFailure to follow these rules will cause your response to be rejected."
+    },
+    {
+      "role": "user",
+      "content": "<pr_description>\nConsider the following PR description:\nCannot override get_FOO_display() in Django 2.2+.\nDescription\n\t\nI cannot override the get_FIELD_display function on models since version 2.2. It works in version 2.1.\nExample:\nclass FooBar(models.Model):\n\tfoo_bar = models.CharField(_(\"foo\"), choices=[(1, 'foo'), (2, 'bar')])\n\tdef __str__(self):\n\t\treturn self.get_foo_bar_display() # This returns 'foo' or 'bar' in 2.2, but 'something' in 2.1\n\tdef get_foo_bar_display(self):\n\t\treturn \"something\"\nWhat I expect is that I should be able to override this function.\n\n</pr_description>\n\n<instructions>\n# Task Instructions\n\n## Overview\nYou're a software engineer interacting continuously with a computer by submitting commands.\nYou'll be helping implement necessary changes to meet requirements in the PR description.\nYour task is specifically to make changes to non-test files in the current directory in order to fix the issue described in the PR description in a way that is general and consistent with the codebase.\n\nIMPORTANT: This is an interactive process where you will think and issue ONE command, see its result, then think and issue your next command.\n\nFor each response:\n1. Include a THOUGHT section explaining your reasoning and what you're trying to accomplish\n2. Provide exactly ONE bash command to execute\n\n## Important Boundaries\n- MODIFY: Regular source code files in \n- DO NOT MODIFY: Tests, configuration files (pyproject.toml, setup.cfg, etc.)\n\n## Recommended Workflow\n1. Analyze the codebase by finding and reading relevant files\n2. Create a script to reproduce the issue\n3. Edit the source code to resolve the issue\n4. Verify your fix works by running your script again\n5. Test edge cases to ensure your fix is robust\n\n## Command Execution Rules\nYou are operating in an environment where\n1. You write a single command\n2. The system executes that command in a subshell\n3. You see the result\n4. You write your next command\n\nEach response should include:\n1. A **THOUGHT** section where you explain your reasoning and plan\n2. A single bash code block with your command\n\nFormat your responses like this:\n\n<format_example>\nTHOUGHT: Here I explain my reasoning process, analysis of the current situation,\nand what I'm trying to accomplish with the command below.\n\n```bash\nyour_command_here\n```\n</format_example>\n\nCommands must be specified in a single bash code block:\n\n```bash\nyour_command_here\n```\n\n**CRITICAL REQUIREMENTS:**\n- Your response SHOULD include a THOUGHT section explaining your reasoning\n- Your response MUST include EXACTLY ONE bash code block\n- This bash block MUST contain EXACTLY ONE command (or a set of commands connected with && or ||)\n- If you include zero or multiple bash blocks, or no command at all, YOUR RESPONSE WILL FAIL\n- Do NOT try to run multiple independent commands in separate blocks in one response\n- Directory or environment variable changes are not persistent. Every action is executed in a new subshell.\n- However, you can prefix any action with `MY_ENV_VAR=MY_VALUE cd /path/to/working/dir && ...` or write/load environment variables from files\n\nExample of a CORRECT response:\n<example_response>\nTHOUGHT: I need to understand the structure of the repository first. Let me check what files are in the current directory to get a better understanding of the codebase.\n\n```bash\nls -la\n```\n</example_response>\n\nExample of an INCORRECT response:\n<example_response>\nTHOUGHT: I need to examine the codebase and then look at a specific file. I'll run multiple commands to do this.\n\n```bash\nls -la\n```\n\nNow I'll read the file:\n\n```bash\ncat file.txt\n```\n</example_response>\n\nIf you need to run multiple commands, either:\n1. Combine them in one block using && or ||\n```bash\ncommand1 && command2 || echo \"Error occurred\"\n```\n\n2. Wait for the first command to complete, see its output, then issue the next command in your following response.\n\n## Environment Details\n- You have a full Linux shell environment\n- Always use non-interactive flags (-y, -f) for commands\n- Avoid interactive tools like vi, nano, or any that require user input\n- If a command isn't available, you can install it\n\n## Useful Command Examples\n\n### Create a new file:\n```bash\ncat <<'EOF' > newfile.py\nimport numpy as np\nhello = \"world\"\nprint(hello)\nEOF\n```\n\n### Edit files with sed:\n```bash\n# Replace all occurrences\nsed -i 's/old_string/new_string/g' filename.py\n\n# Replace only first occurrence\nsed -i 's/old_string/new_string/' filename.py\n\n# Replace first occurrence on line 1\nsed -i '1s/old_string/new_string/' filename.py\n\n# Replace all occurrences in lines 1-10\nsed -i '1,10s/old_string/new_string/g' filename.py\n```\n\n### View file content:\n```bash\n# View specific lines with numbers\nnl -ba filename.py | sed -n '10,20p'\n```\n\n### Any other command you want to run\n```bash\nanything\n```\n\n## Submission\nWhen you've completed your work (reading, editing, testing), and cannot make further progress\nissue exactly the following command:\n\n```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && git add -A && git diff --cached\n```\n\nThis command will submit your work.\nYou cannot continue working (reading, editing, testing) in any way on this task after submitting.\n</instructions>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I will first scan the repository to locate any implementations or overrides of get_FIELD_display or related dynamic method generation. This will help identify where the issue originates and what needs to be changed to allow overriding in Django 2.2+. I will search the codebase for patterns like get_..._display to pinpoint the relevant files.\n\n```bash\nls -la && grep -R --line-number \"get_[A-Za-z0-9_]+_display\" .\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>1</returncode>\n<output>\ntotal 176\ndrwxrwxrwx   1 root root  4096 Oct 24  2024 .\ndrwxr-xr-x   1 root root  4096 Aug  8 01:58 ..\n-rw-r--r--   1 root root   782 Oct 24  2024 .editorconfig\n-rw-r--r--   1 root root    86 Oct 24  2024 .eslintignore\n-rw-r--r--   1 root root  1165 Oct 24  2024 .eslintrc\ndrwxrwxrwx   8 root root  4096 Oct 24  2024 .git\n-rw-r--r--   1 root root   297 Oct 24  2024 .gitattributes\n-rw-r--r--   1 root root   353 Oct 24  2024 .gitignore\n-rw-r--r--   1 root root   164 Oct 24  2024 .hgignore\ndrwxrwxrwx   2 root root  4096 Oct 24  2024 .tx\n-rw-r--r--   1 root root 36768 Oct 24  2024 AUTHORS\n-rw-r--r--   1 root root  1115 Oct 24  2024 CONTRIBUTING.rst\ndrwxr-xr-x   2 root root  4096 Oct 24  2024 Django.egg-info\n-rw-r--r--   1 root root    51 Oct 24  2024 FUNDING.yml\n-rw-r--r--   1 root root   353 Oct 24  2024 Gruntfile.js\n-rw-r--r--   1 root root   311 Oct 24  2024 INSTALL\n-rw-r--r--   1 root root  1552 Oct 24  2024 LICENSE\n-rw-r--r--   1 root root 13231 Oct 24  2024 LICENSE.python\n-rw-r--r--   1 root root   307 Oct 24  2024 MANIFEST.in\n-rw-r--r--   1 root root  1900 Oct 24  2024 README.rst\ndrwxrwxrwx  19 root root  4096 Oct 24  2024 django\ndrwxrwxrwx  13 root root  4096 Oct 24  2024 docs\ndrwxrwxrwx   2 root root  4096 Oct 24  2024 extras\ndrwxrwxrwx   5 root root  4096 Oct 24  2024 js_tests\n-rw-r--r--   1 root root   347 Oct 24  2024 package.json\ndrwxrwxrwx   2 root root  4096 Oct 24  2024 scripts\n-rw-r--r--   1 root root   390 Oct 24  2024 setup.cfg\n-rw-r--r--   1 root root  4749 Oct 24  2024 setup.py\ndrwxrwxrwx 212 root root 12288 Oct 24  2024 tests\n-rw-r--r--   1 root root  1535 Oct 24  2024 tox.ini\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I will locate where Django creates the automatic get_FIELD_display methods to understand how overrides are handled and where the code might prevent user-defined overrides in Django 2.2+. I\u2019ll search the codebase for occurrences of get_<field>_display generation to identify the responsible module for the fix.\n\n```bash\ngrep -R --line-number \"get_[A-Za-z0-9_]+_display\" django | head -n 200\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I need to locate the code path that auto-generates get_FIELD_display methods on models to understand how overrides are being prevented. Since a direct match for get_<field>_display wasn't found earlier, I'll broaden the search to any dynamic generation of display methods or references to \"display\" and \"choices\" in the model field code to identify where the override would be introduced or skipped. I will run a repository-wide search for keywords like \"display\", \"choices\", and \"get_\" related to model fields to pinpoint the relevant module.\n\n```bash\ngrep -R --line-number \"get_.*_display|_display|choices|get_field_display\" django | head -n 200\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I will locate where Django handles dynamic attribute access on models (likely for get_FIELD_display) by inspecting __getattr__ implementations in the model base class. This will help me understand how user overrides could be bypassed in Django 2.2+ and where a fix might be applied.\n\n```bash\ngrep -R --line-number \"__getattr__\" django/db/models | head -n 50\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I need to locate the actual implementation that auto-generates get_FIELD_display methods to understand where to apply a fix so that user-defined overrides are respected in Django 2.2+. I'll perform a repository-wide search for any generation of get_*_display methods to identify the relevant module and lines to modify. \n\n```bash\ngrep -R --line-number \"get_.*_display\" django | head -n 200\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\ndjango/db/backends/sqlite3/creation.py:29:                    self._get_database_display_str(verbosity, test_database_name),\ndjango/db/backends/sqlite3/creation.py:68:                        self._get_database_display_str(verbosity, target_database_name),\ndjango/db/backends/postgresql/creation.py:71:                            self._get_database_display_str(verbosity, target_database_name),\ndjango/db/backends/mysql/creation.py:48:                            self._get_database_display_str(verbosity, target_database_name),\ndjango/db/backends/base/creation.py:50:                self._get_database_display_str(verbosity, test_database_name),\ndjango/db/backends/base/creation.py:135:    def _get_database_display_str(self, verbosity, database_name):\ndjango/db/backends/base/creation.py:186:                                self._get_database_display_str(verbosity, test_database_name),\ndjango/db/backends/base/creation.py:211:                self._get_database_display_str(verbosity, source_database_name),\ndjango/db/backends/base/creation.py:253:                self._get_database_display_str(verbosity, test_database_name),\ndjango/db/models/base.py:941:    def _get_FIELD_display(self, field):\ndjango/db/models/fields/__init__.py:766:            setattr(cls, 'get_%s_display' % self.name,\ndjango/db/models/fields/__init__.py:767:                    partialmethod(cls._get_FIELD_display, field=self))\ndjango/contrib/admin/filters.py:176:        self.empty_value_display = model_admin.get_empty_value_display()\ndjango/contrib/admin/filters.py:384:        self.empty_value_display = model_admin.get_empty_value_display()\ndjango/contrib/admin/checks.py:760:        # Check only if ModelAdmin.get_list_display() isn't overridden.\ndjango/contrib/admin/checks.py:761:        elif obj.get_list_display.__func__ is ModelAdmin.get_list_display:\ndjango/contrib/admin/helpers.py:183:        self.empty_value_display = model_admin.get_empty_value_display()\ndjango/contrib/admin/options.py:297:    def get_empty_value_display(self):\ndjango/contrib/admin/options.py:366:        return self.sortable_by if self.sortable_by is not None else self.get_list_display(request)\ndjango/contrib/admin/options.py:721:        list_display = self.get_list_display(request)\ndjango/contrib/admin/options.py:722:        list_display_links = self.get_list_display_links(request, list_display)\ndjango/contrib/admin/options.py:933:    def get_list_display(self, request):\ndjango/contrib/admin/options.py:940:    def get_list_display_links(self, request, list_display):\ndjango/contrib/admin/options.py:944:        returned by get_list_display().\ndjango/contrib/admin/templatetags/admin_list.py:229:        empty_value_display = cl.model_admin.get_empty_value_display()\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: The issue arises because Django automatically attaches a model method get_FIELD_display for each field with choices, which overwrites any user-defined override of get_FIELD_display. The fix is to only attach the display method if it hasn't been defined by the user yet. I will modify the Django source in django/db/models/fields/__init__.py to guard the setattr with a hasattr check, preserving user overrides.\n\n```bash\npython - << 'PY'\nfrom pathlib import Path\np = Path('django/db/models/fields/__init__.py')\ntext = p.read_text()\nlines = text.splitlines(True)\nfound = False\nfor i, line in enumerate(lines):\n    if \"setattr(cls, 'get_%s_display' % self.name,\" in line:\n        # Replace the two-line block with a guarded approach\n        lines[i] = \"            method_name = 'get_%s_display' % self.name\\n\"\n        lines[i+1] = \"            if not hasattr(cls, method_name):\\n\"\n        lines[i+2] = \"                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\\n\"\n        if i+3 < len(lines):\n            del lines[i+3]  # remove the old trailing line\n        found = True\n        break\nif not found:\n    raise SystemExit(\"Pattern not found for patching get_FIELD_display override guard.\")\np.write_text(''.join(lines))\nprint(\"Patched django/db/models/fields/__init__.py to guard get_FIELD_display setting.\")\nPY\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>1</returncode>\n<output>\nTraceback (most recent call last):\n  File \"<stdin>\", line 3, in <module>\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/pathlib.py\", line 1197, in read_text\n    return f.read()\n  File \"/opt/miniconda3/envs/testbed/lib/python3.6/encodings/ascii.py\", line 26, in decode\n    return codecs.ascii_decode(input, self.errors)[0]\nUnicodeDecodeError: 'ascii' codec can't decode byte 0xe2 in position 35914: ordinal not in range(128)\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: The failure happened due to a Unicode decoding issue when patching the file. I will apply a robust patch that modifies the code to guard the automatic get_FIELD_display injection, ensuring it preserves any user-defined override. I\u2019ll implement a UTF-8 aware Python script to patch django/db/models/fields/__init__.py by replacing the two-line pattern with guarded three-line block.\n\n```bash\npython3 - << 'PY'\nfrom pathlib import Path\np = Path('django/db/models/fields/__init__.py')\ntext = p.read_text(encoding='utf-8')\nlines = text.splitlines(True)\npatched = False\nfor idx, line in enumerate(lines):\n    if \"setattr(cls, 'get_%s_display' % self.name,\" in line:\n        replacement = [\n            \"            method_name = 'get_%s_display' % self.name\\n\",\n            \"            if not hasattr(cls, method_name):\\n\",\n            \"                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\\n\"\n        ]\n        lines[idx:idx+2] = replacement\n        patched = True\n        break\nif not patched:\n    raise SystemExit(\"Pattern not found for patch.\")\np.write_text(''.join(lines), encoding='utf-8')\nprint(\"Patched django/db/models/fields/__init__.py to guard get_FIELD_display override.\")\nPY\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\nPatched django/db/models/fields/__init__.py to guard get_FIELD_display override.\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I will perform a quick static check to verify the new guard logic exists in the patch by searching for the newly introduced 'method_name' and the 'if not hasattr' construct in the relevant file. This helps ensure the patch was applied correctly before deeper testing.\n\n```bash\ngrep -n \"method_name\" django/db/models/fields/__init__.py && echo \"GUARD_PRESENT\" && grep -n \"if not hasattr\" django/db/models/fields/__init__.py\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n766:            method_name = 'get_%s_display' % self.name\n767:            if not hasattr(cls, method_name):\n768:                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\nGUARD_PRESENT\n183:        if not hasattr(self, 'model'):\n550:        if not hasattr(self, 'model'):\n767:            if not hasattr(cls, method_name):\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: The patch successfully inserted a guarded override for get_FIELD_display. I will perform a quick static verification by displaying the region around the patch to confirm the new guard logic is present and correctly positioned.\n\n```bash\nnl -ba django/db/models/fields/__init__.py | sed -n '760,775p'\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n   760\t            # Don't override classmethods with the descriptor. This means that\n   761\t            # if you have a classmethod and a field with the same name, then\n   762\t            # such fields can't be deferred (we don't have a check for this).\n   763\t            if not getattr(cls, self.attname, None):\n   764\t                setattr(cls, self.attname, self.descriptor_class(self))\n   765\t        if self.choices is not None:\n   766\t            method_name = 'get_%s_display' % self.name\n   767\t            if not hasattr(cls, method_name):\n   768\t                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\n   769\t\n   770\t    def get_filter_kwargs_for_object(self, obj):\n   771\t        \"\"\"\n   772\t        Return a dict that when passed as kwargs to self.model.filter(), would\n   773\t        yield all instances having the same value for this field as obj has.\n   774\t        \"\"\"\n   775\t        return {self.name: getattr(obj, self.attname)}\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: With the patch in place guarding get_FIELD_display, I should verify there are no syntax errors across the Python files after the modification. A quick global syntax check by compiling all Python sources will help ensure that the change didn't introduce syntax issues.\n\n```bash\npython3 -m py_compile $(git ls-files '*.py')\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: I'll run a lightweight, in-process Django verification to ensure that a user-defined get_foo_display method on a model is preserved after the patch. The test will configure a minimal in-memory Django setup, define a simple model with a choices field, override get_foo_bar_display, instantiate the model, and call the method to confirm it returns the user's value instead of a generated display.\n\n```bash\npython3 - << 'PY'\nimport django\nfrom django.conf import settings\nsettings.configure(\n    INSTALLED_APPS=[],\n    DATABASES={'default': {'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}},\n    USE_TZ=True,\n)\ndjango.setup()\n\nfrom django.db import models\n\nclass Foo(models.Model):\n    class Meta:\n        app_label = 'myapp'\n    CHOICES = [(1, 'foo'), (2, 'bar')]\n    foo_bar = models.IntegerField(choices=CHOICES)\n\n    # User-defined override of the display method\n    def get_foo_bar_display(self):\n        return \"USER_OVERRIDE\"\n\nf = Foo(foo_bar=1)\nprint(\"display:\", f.get_foo_bar_display())\nPY\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\ndisplay: USER_OVERRIDE\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: The guard around get_FIELD_display was implemented and a quick in-memory Django test confirmed that a user-defined get_foo_bar_display method is preserved and used, returning the custom value instead of the auto-generated display. I'll re-run a minimal test to reaffirm this behavior.\n\n```bash\npython3 - << 'PY'\nimport django\nfrom django.conf import settings\nsettings.configure(\n    INSTALLED_APPS=[],\n    DATABASES={'default': {'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}},\n    USE_TZ=True,\n)\ndjango.setup()\nfrom django.db import models\nclass Foo(models.Model):\n    class Meta:\n        app_label = 'myapp'\n    CHOICES = [(1, 'foo'), (2, 'bar')]\n    foo_bar = models.IntegerField(choices=CHOICES)\n    def get_foo_bar_display(self):\n        return \"USER_OVERRIDE\"\nf = Foo(foo_bar=1)\nprint(\"display:\", f.get_foo_bar_display())\nPY\n```"
+    },
+    {
+      "role": "user",
+      "content": "<returncode>0</returncode>\n<output>\ndisplay: USER_OVERRIDE\n</output>"
+    },
+    {
+      "role": "assistant",
+      "content": "THOUGHT: We've implemented a guarded override for get_FIELD_display to preserve user-defined overrides, verified with a minimal Django test, and confirmed no syntax issues. Now I'll finalize by staging all changes and displaying the diff to submit the task per the workflow.\n\n```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && git add -A && git diff --cached\n```"
+    },
+    {
+      "role": "user",
+      "content": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex ee45bb941e..f17f98c511 100644\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -763,8 +763,9 @@ class Field(RegisterLookupMixin):\n             if not getattr(cls, self.attname, None):\n                 setattr(cls, self.attname, self.descriptor_class(self))\n         if self.choices is not None:\n-            setattr(cls, 'get_%s_display' % self.name,\n-                    partialmethod(cls._get_FIELD_display, field=self))\n+            method_name = 'get_%s_display' % self.name\n+            if not hasattr(cls, method_name):\n+                setattr(cls, method_name, partialmethod(cls._get_FIELD_display, field=self))\n \n     def get_filter_kwargs_for_object(self, obj):\n         \"\"\""
+    }
+  ],
+  "trajectory_format": "mini-swe-agent-1",
+  "instance_id": "django__django-11999"
+}

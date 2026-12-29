@@ -1,0 +1,52 @@
+diff --git a/django/urls/base.py b/django/urls/base.py
+index 0e1c3d909c..0f48676335 100644
+--- a/django/urls/base.py
++++ b/django/urls/base.py
+@@ -7,6 +7,7 @@ from django.utils.functional import lazy
+ from django.utils.translation import override
+ 
+ from .exceptions import NoReverseMatch, Resolver404
++from django.core.exceptions import ImproperlyConfigured
+ from .resolvers import get_ns_resolver, get_resolver
+ from .utils import get_callable
+ 
+@@ -153,10 +154,8 @@ def is_valid_path(path, urlconf=None):
+     try:
+         resolve(path, urlconf)
+         return True
+-    except Resolver404:
++    except (Resolver404, ImproperlyConfigured):
+         return False
+-
+-
+ def translate_url(url, lang_code):
+     """
+     Given a URL (absolute or relative), try to get its translated version in
+@@ -167,14 +166,17 @@ def translate_url(url, lang_code):
+     try:
+         match = resolve(parsed.path)
+     except Resolver404:
+-        pass
+-    else:
+-        to_be_reversed = "%s:%s" % (match.namespace, match.url_name) if match.namespace else match.url_name
+-        with override(lang_code):
+-            try:
+-                url = reverse(to_be_reversed, args=match.args, kwargs=match.kwargs)
+-            except NoReverseMatch:
+-                pass
+-            else:
+-                url = urlunsplit((parsed.scheme, parsed.netloc, url, parsed.query, parsed.fragment))
++        return url
++    except ImproperlyConfigured:
++        return url
++    to_be_reversed = "%s:%s" % (match.namespace, match.url_name) if match.namespace else match.url_name
++    with override(lang_code):
++        try:
++            rev_args = tuple(a for a in (match.args or ()) if a is not None)
++            rev_kwargs = {k: v for k, v in (match.kwargs or {}).items() if v is not None}
++            translated = reverse(to_be_reversed, args=rev_args, kwargs=rev_kwargs)
++        except NoReverseMatch:
++            return url
++        else:
++            url = urlunsplit((parsed.scheme, parsed.netloc, translated, parsed.query, parsed.fragment))
+     return url

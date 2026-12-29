@@ -1,0 +1,35 @@
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 866e38df83..8e2f1dc616 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -453,8 +453,10 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
+ 
+     def get_rhs_op(self, connection, rhs):
+         return "IN %s" % rhs
+-
+     def as_sql(self, compiler, connection):
++        # If IN is empty, emit a constant FALSE to avoid invalid SQL.
++        if isinstance(self.rhs, (list, tuple)) and len(self.rhs) == 0:
++            return "FALSE", []
+         max_in_list_size = connection.ops.max_in_list_size()
+         if (
+             self.rhs_is_direct_value()
+@@ -464,6 +466,18 @@ class In(FieldGetDbPrepValueIterableMixin, BuiltinLookup):
+             return self.split_parameter_list_as_sql(compiler, connection)
+         return super().as_sql(compiler, connection)
+ 
++    def as_sql(self, compiler, connection):
++        # If IN is empty, emit a constant FALSE to avoid invalid SQL.
++        if isinstance(self.rhs, (list, tuple)) and len(self.rhs) == 0:
++            return "FALSE", []
++        max_in_list_size = connection.ops.max_in_list_size()
++        if (
++            self.rhs_is_direct_value()
++            and max_in_list_size
++            and len(self.rhs) > max_in_list_size
++        ):
++            return self.split_parameter_list_as_sql(compiler, connection)
++        return super().as_sql(compiler, connection)
+     def split_parameter_list_as_sql(self, compiler, connection):
+         # This is a special case for databases which limit the number of
+         # elements which can appear in an 'IN' clause.

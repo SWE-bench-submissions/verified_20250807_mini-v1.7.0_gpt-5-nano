@@ -1,0 +1,31 @@
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+index f6c5ae2585..d53482a1cd 100644
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -601,7 +601,17 @@ class ForeignObject(RelatedField):
+         if not self.from_fields or len(self.from_fields) != len(self.to_fields):
+             raise ValueError('Foreign Object from and to fields must be the same non-zero length')
+         if isinstance(self.remote_field.model, str):
+-            raise ValueError('Related model %r cannot be resolved' % self.remote_field.model)
++            from django.apps import apps
++            model_path = self.remote_field.model
++            model = None
++            if '.' in model_path:
++                app_label, model_name = model_path.split('.', 1)
++                model = apps.get_model(app_label, model_name)
++            else:
++                model = apps.get_model(model_path)
++            if model is None:
++                raise ValueError('Related model %r cannot be resolved' % model_path)
++            self.remote_field.model = model
+         related_fields = []
+         for index in range(len(self.from_fields)):
+             from_field_name = self.from_fields[index]
+@@ -613,6 +623,7 @@ class ForeignObject(RelatedField):
+             related_fields.append((from_field, to_field))
+         return related_fields
+ 
++
+     @property
+     def related_fields(self):
+         if not hasattr(self, '_related_fields'):

@@ -1,0 +1,44 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fafc1beee8..8c50927010 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -503,3 +503,39 @@ class KeyTransformFactory:
+ 
+     def __call__(self, *args, **kwargs):
+         return KeyTransform(self.key_name, *args, **kwargs)
++class KeyTransformIn(lookups.In):
++    pass
++
++KeyTransform.register_lookup(KeyTransformIn)
++
++# Ensure lookups exists and KeyTransformIn is registered (idempotent patch)
++if not hasattr(KeyTransform, 'lookups') or KeyTransform.lookups is None:
++    KeyTransform.lookups = {}
++try:
++    KeyTransformIn
++except NameError:
++    class KeyTransformIn(lookups.In):
++        pass
++try:
++    KeyTransform.register_lookup(KeyTransformIn)
++except Exception:
++    pass
++
++# Ensure registration of KeyTransformIn for __in on key transforms
++if not hasattr(KeyTransform, 'lookups') or KeyTransform.lookups is None:
++    KeyTransform.lookups = {}
++try:
++    KeyTransformIn
++except NameError:
++    class KeyTransformIn(lookups.In):
++        pass
++# Ensure the mapping exists in lookups registry (best-effort)
++try:
++    if KeyTransformIn not in getattr(KeyTransform, 'lookups', {}):
++        KeyTransform.lookups[KeyTransformIn] = KeyTransformIn
++except Exception:
++    pass
++try:
++    KeyTransform.register_lookup(KeyTransformIn)
++except Exception:
++    pass

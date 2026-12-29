@@ -1,0 +1,55 @@
+diff --git a/sympy/core/basic.py b/sympy/core/basic.py
+index db4e971848..5d65af63f9 100644
+--- a/sympy/core/basic.py
++++ b/sympy/core/basic.py
+@@ -313,10 +313,10 @@ def __eq__(self, other):
+             try:
+                 other = _sympify(other)
+             except SympifyError:
+-                return False    # sympy != other
++                return NotImplemented    # sympy != other
+ 
+             if type(self) != type(other):
+-                return False
++                return NotImplemented
+ 
+         return self._hashable_content() == other._hashable_content()
+ 
+@@ -585,20 +585,20 @@ def is_comparable(self):
+         """
+         is_real = self.is_real
+         if is_real is False:
+-            return False
++            return NotImplemented
+         is_number = self.is_number
+         if is_number is False:
+-            return False
++            return NotImplemented
+         n, i = [p.evalf(2) if not p.is_Number else p
+             for p in self.as_real_imag()]
+         if not i.is_Number or not n.is_Number:
+-            return False
++            return NotImplemented
+         if i:
+             # if _prec = 1 we can't decide and if not,
+             # the answer is False because numbers with
+             # imaginary parts can't be compared
+-            # so return False
+-            return False
++            # so return NotImplemented
++            return NotImplemented
+         else:
+             return n._prec != 1
+ 
+@@ -1741,9 +1741,9 @@ def _aresame(a, b):
+             if ((isinstance(i, UndefFunc) and isinstance(j, UndefFunc)) or
+                 (isinstance(i, AppliedUndef) and isinstance(j, AppliedUndef))):
+                 if i.class_key() != j.class_key():
+-                    return False
++                    return NotImplemented
+             else:
+-                return False
++                return NotImplemented
+     else:
+         return True
+ 

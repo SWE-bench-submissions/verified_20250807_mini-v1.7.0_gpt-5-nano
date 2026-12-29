@@ -1,0 +1,19 @@
+diff --git a/xarray/core/combine.py b/xarray/core/combine.py
+index 37ae903b..9dad66ba 100644
+--- a/xarray/core/combine.py
++++ b/xarray/core/combine.py
+@@ -504,6 +504,14 @@ def combine_by_coords(datasets, compat='no_conflicts', data_vars='all',
+         for dim in concatenated.dims:
+             if dim in concatenated:
+                 indexes = concatenated.indexes.get(dim)
++                # If all datasets have identical coordinates for this dim, skip monotonicity check
++                try:
++                    import numpy as _np
++                    coords_values = [ds.coords[dim].values for ds in datasets]
++                    if all(_np.array_equal(coords_values[0], v) for v in coords_values[1:]):
++                        continue
++                except Exception:
++                    pass
+                 if not (indexes.is_monotonic_increasing
+                         or indexes.is_monotonic_decreasing):
+                     raise ValueError("Resulting object does not have monotonic"

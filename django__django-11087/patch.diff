@@ -1,0 +1,35 @@
+diff --git a/django/db/migrations/recorder.py b/django/db/migrations/recorder.py
+index c3ed4148e7..40ea970e4b 100644
+--- a/django/db/migrations/recorder.py
++++ b/django/db/migrations/recorder.py
+@@ -88,7 +88,7 @@ class MigrationRecorder:
+     def record_unapplied(self, app, name):
+         """Record that a migration was unapplied."""
+         self.ensure_schema()
+-        self.migration_qs.filter(app=app, name=name).delete()
++        self.migration_qs.filter(app=app, name=name).only('id').delete()
+ 
+     def flush(self):
+         """Delete all migration records. Useful for testing migrations."""
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index c1295ee960..c04a809e66 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -960,7 +960,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+                 )
+                 self._remove_prefetched_objects()
+                 filters = self._build_remove_filters(super().get_queryset().using(db))
+-                self.through._default_manager.using(db).filter(filters).delete()
++                self.through._default_manager.using(db).filter(filters).only('id').delete()
+ 
+                 signals.m2m_changed.send(
+                     sender=self.through, action="post_clear",
+@@ -1176,7 +1176,7 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+                 else:
+                     old_vals = old_ids
+                 filters = self._build_remove_filters(old_vals)
+-                self.through._default_manager.using(db).filter(filters).delete()
++                self.through._default_manager.using(db).filter(filters).only('id').delete()
+ 
+                 signals.m2m_changed.send(
+                     sender=self.through, action="post_remove",

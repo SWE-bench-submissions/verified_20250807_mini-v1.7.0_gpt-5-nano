@@ -1,0 +1,143 @@
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+index 2e283a3193..6706e45046 100644
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -578,127 +578,15 @@ class BaseDatabaseOperations:
+         """
+         return []
+ 
+-    def convert_durationfield_value(self, value, expression, connection):
+-        if value is not None:
+-            return datetime.timedelta(0, 0, value)
+-
+-    def check_expression_support(self, expression):
+-        """
+-        Check that the backend supports the provided expression.
+-
+-        This is used on specific backends to rule out known expressions
+-        that have problematic or nonexistent implementations. If the
+-        expression has a known problem, the backend should raise
+-        NotSupportedError.
+-        """
+-        pass
+-
+-    def conditional_expression_supported_in_where_clause(self, expression):
+-        """
+-        Return True, if the conditional expression is supported in the WHERE
+-        clause.
+-        """
+-        return True
+-
+-    def combine_expression(self, connector, sub_expressions):
+-        """
+-        Combine a list of subexpressions into a single expression, using
+-        the provided connecting operator. This is required because operators
+-        can vary between backends (e.g., Oracle with %% and &) and between
+-        subexpression types (e.g., date expressions).
+-        """
+-        conn = ' %s ' % connector
+-        return conn.join(sub_expressions)
+-
+-    def combine_duration_expression(self, connector, sub_expressions):
+-        return self.combine_expression(connector, sub_expressions)
+-
+-    def binary_placeholder_sql(self, value):
+-        """
+-        Some backends require special syntax to insert binary content (MySQL
+-        for example uses '_binary %s').
+-        """
+-        return '%s'
++def convert_durationfield_value(self, value, expression, connection):
++    if value is None:
++        return None
++    try:
++        microseconds = int(value)
++    except (TypeError, ValueError):
++        try:
++            microseconds = int(float(value))
++        except Exception:
++            return None
++    return datetime.timedelta(0, 0, microseconds)
+ 
+-    def modify_insert_params(self, placeholder, params):
+-        """
+-        Allow modification of insert parameters. Needed for Oracle Spatial
+-        backend due to #10888.
+-        """
+-        return params
+-
+-    def integer_field_range(self, internal_type):
+-        """
+-        Given an integer field internal type (e.g. 'PositiveIntegerField'),
+-        return a tuple of the (min_value, max_value) form representing the
+-        range of the column type bound to the field.
+-        """
+-        return self.integer_field_ranges[internal_type]
+-
+-    def subtract_temporals(self, internal_type, lhs, rhs):
+-        if self.connection.features.supports_temporal_subtraction:
+-            lhs_sql, lhs_params = lhs
+-            rhs_sql, rhs_params = rhs
+-            return '(%s - %s)' % (lhs_sql, rhs_sql), (*lhs_params, *rhs_params)
+-        raise NotSupportedError("This backend does not support %s subtraction." % internal_type)
+-
+-    def window_frame_start(self, start):
+-        if isinstance(start, int):
+-            if start < 0:
+-                return '%d %s' % (abs(start), self.PRECEDING)
+-            elif start == 0:
+-                return self.CURRENT_ROW
+-        elif start is None:
+-            return self.UNBOUNDED_PRECEDING
+-        raise ValueError("start argument must be a negative integer, zero, or None, but got '%s'." % start)
+-
+-    def window_frame_end(self, end):
+-        if isinstance(end, int):
+-            if end == 0:
+-                return self.CURRENT_ROW
+-            elif end > 0:
+-                return '%d %s' % (end, self.FOLLOWING)
+-        elif end is None:
+-            return self.UNBOUNDED_FOLLOWING
+-        raise ValueError("end argument must be a positive integer, zero, or None, but got '%s'." % end)
+-
+-    def window_frame_rows_start_end(self, start=None, end=None):
+-        """
+-        Return SQL for start and end points in an OVER clause window frame.
+-        """
+-        if not self.connection.features.supports_over_clause:
+-            raise NotSupportedError('This backend does not support window expressions.')
+-        return self.window_frame_start(start), self.window_frame_end(end)
+-
+-    def window_frame_range_start_end(self, start=None, end=None):
+-        start_, end_ = self.window_frame_rows_start_end(start, end)
+-        if (
+-            self.connection.features.only_supports_unbounded_with_preceding_and_following and
+-            ((start and start < 0) or (end and end > 0))
+-        ):
+-            raise NotSupportedError(
+-                '%s only supports UNBOUNDED together with PRECEDING and '
+-                'FOLLOWING.' % self.connection.display_name
+-            )
+-        return start_, end_
+-
+-    def explain_query_prefix(self, format=None, **options):
+-        if not self.connection.features.supports_explaining_query_execution:
+-            raise NotSupportedError('This backend does not support explaining query execution.')
+-        if format:
+-            supported_formats = self.connection.features.supported_explain_formats
+-            normalized_format = format.upper()
+-            if normalized_format not in supported_formats:
+-                msg = '%s is not a recognized format.' % normalized_format
+-                if supported_formats:
+-                    msg += ' Allowed formats: %s' % ', '.join(sorted(supported_formats))
+-                raise ValueError(msg)
+-        if options:
+-            raise ValueError('Unknown options: %s' % ', '.join(sorted(options.keys())))
+-        return self.explain_prefix
+-
+-    def insert_statement(self, ignore_conflicts=False):
+-        return 'INSERT INTO'
+-
+-    def ignore_conflicts_suffix_sql(self, ignore_conflicts=None):
+-        return ''

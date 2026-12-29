@@ -1,0 +1,126 @@
+diff --git a/django/db/models/functions/datetime.py b/django/db/models/functions/datetime.py
+index b6594b043b..a0141154c4 100644
+--- a/django/db/models/functions/datetime.py
++++ b/django/db/models/functions/datetime.py
+@@ -292,7 +292,7 @@ class TruncDate(TruncBase):
+     def as_sql(self, compiler, connection):
+         # Cast to date rather than truncate to date.
+         lhs, lhs_params = compiler.compile(self.lhs)
+-        tzname = timezone.get_current_timezone_name() if settings.USE_TZ else None
++        tzname = self.get_tzname() if settings.USE_TZ else None
+         sql = connection.ops.datetime_cast_date_sql(lhs, tzname)
+         return sql, lhs_params
+ 
+@@ -305,7 +305,7 @@ class TruncTime(TruncBase):
+     def as_sql(self, compiler, connection):
+         # Cast to time rather than truncate to time.
+         lhs, lhs_params = compiler.compile(self.lhs)
+-        tzname = timezone.get_current_timezone_name() if settings.USE_TZ else None
++        tzname = self.get_tzname() if settings.USE_TZ else None
+         sql = connection.ops.datetime_cast_time_sql(lhs, tzname)
+         return sql, lhs_params
+ 
+diff --git a/django/template/context_processors.py b/django/template/context_processors.py
+index 25ac1f2661..3709a3e572 100644
+--- a/django/template/context_processors.py
++++ b/django/template/context_processors.py
+@@ -61,7 +61,7 @@ def i18n(request):
+ 
+ def tz(request):
+     from django.utils import timezone
+-    return {'TIME_ZONE': timezone.get_current_timezone_name()}
++    return {'TIME_ZONE': timezone.self.tzinfo or get_current_timezone_name()}
+ 
+ 
+ def static(request):
+diff --git a/django/templatetags/tz.py b/django/templatetags/tz.py
+index e1d2fe8507..b93bde22fc 100644
+--- a/django/templatetags/tz.py
++++ b/django/templatetags/tz.py
+@@ -118,7 +118,7 @@ class GetCurrentTimezoneNode(Node):
+         self.variable = variable
+ 
+     def render(self, context):
+-        context[self.variable] = timezone.get_current_timezone_name()
++        context[self.variable] = timezone.self.tzinfo or get_current_timezone_name()
+         return ''
+ 
+ 
+diff --git a/django/utils/cache.py b/django/utils/cache.py
+index 72f017f38a..34908b269c 100644
+--- a/django/utils/cache.py
++++ b/django/utils/cache.py
+@@ -317,7 +317,7 @@ def _i18n_cache_key_suffix(request, cache_key):
+         # which in turn can also fall back to settings.LANGUAGE_CODE
+         cache_key += '.%s' % getattr(request, 'LANGUAGE_CODE', get_language())
+     if settings.USE_TZ:
+-        cache_key += '.%s' % get_current_timezone_name()
++        cache_key += '.%s' % self.tzinfo or get_current_timezone_name()
+     return cache_key
+ 
+ 
+diff --git a/django/utils/timezone.py b/django/utils/timezone.py
+index a87ec5fc33..a5105fccae 100644
+--- a/django/utils/timezone.py
++++ b/django/utils/timezone.py
+@@ -65,7 +65,6 @@ def get_current_timezone_name():
+     """Return the name of the currently active time zone."""
+     return _get_timezone_name(get_current_timezone())
+ 
+-
+ def _get_timezone_name(timezone):
+     """Return the name of ``timezone``."""
+     return timezone.tzname(None)
+diff --git a/docs/ref/utils.txt b/docs/ref/utils.txt
+index 921aba5de8..0d5c95239b 100644
+--- a/docs/ref/utils.txt
++++ b/docs/ref/utils.txt
+@@ -908,7 +908,7 @@ appropriate entities.
+     Returns a :class:`~datetime.tzinfo` instance that represents the
+     :ref:`current time zone <default-current-time-zone>`.
+ 
+-.. function:: get_current_timezone_name()
++.. function:: self.tzinfo or get_current_timezone_name()
+ 
+     Returns the name of the :ref:`current time zone
+     <default-current-time-zone>`.
+diff --git a/tests/cache/tests.py b/tests/cache/tests.py
+index 3aa01ccced..da1d4dcd01 100644
+--- a/tests/cache/tests.py
++++ b/tests/cache/tests.py
+@@ -1945,7 +1945,7 @@ class CacheI18nTest(SimpleTestCase):
+     @override_settings(USE_I18N=False, USE_TZ=True)
+     def test_cache_key_i18n_timezone(self):
+         request = self.factory.get(self.path)
+-        tz = timezone.get_current_timezone_name()
++        tz = timezone.self.tzinfo or get_current_timezone_name()
+         response = HttpResponse()
+         key = learn_cache_key(request, response)
+         self.assertIn(tz, key, "Cache keys should include the time zone name when time zones are active")
+@@ -1956,7 +1956,7 @@ class CacheI18nTest(SimpleTestCase):
+     def test_cache_key_no_i18n(self):
+         request = self.factory.get(self.path)
+         lang = translation.get_language()
+-        tz = timezone.get_current_timezone_name()
++        tz = timezone.self.tzinfo or get_current_timezone_name()
+         response = HttpResponse()
+         key = learn_cache_key(request, response)
+         self.assertNotIn(lang, key, "Cache keys shouldn't include the language name when i18n isn't active")
+diff --git a/tests/utils_tests/test_timezone.py b/tests/utils_tests/test_timezone.py
+index bfd71fb506..d0a6692487 100644
+--- a/tests/utils_tests/test_timezone.py
++++ b/tests/utils_tests/test_timezone.py
+@@ -93,11 +93,11 @@ class TimezoneTests(SimpleTestCase):
+ 
+     def test_override_string_tz(self):
+         with timezone.override('Asia/Bangkok'):
+-            self.assertEqual(timezone.get_current_timezone_name(), 'Asia/Bangkok')
++            self.assertEqual(timezone.self.tzinfo or get_current_timezone_name(), 'Asia/Bangkok')
+ 
+     def test_override_fixed_offset(self):
+         with timezone.override(datetime.timezone(datetime.timedelta(), 'tzname')):
+-            self.assertEqual(timezone.get_current_timezone_name(), 'tzname')
++            self.assertEqual(timezone.self.tzinfo or get_current_timezone_name(), 'tzname')
+ 
+     def test_activate_invalid_timezone(self):
+         with self.assertRaisesMessage(ValueError, 'Invalid timezone: None'):

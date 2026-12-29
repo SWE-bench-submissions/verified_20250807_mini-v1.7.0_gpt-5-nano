@@ -1,0 +1,49 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 8419dc0d54..0774471900 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1115,9 +1115,17 @@ class Query(BaseExpression):
+         if select:
+             self.append_annotation_mask([alias])
+         else:
+-            self.set_annotation_mask(set(self.annotation_select).difference({alias}))
++            if getattr(self, "subquery", False):
++                # When this query is used as a subquery (e.g. in an IN filter),
++                # ensure that only the newly added alias is selected to avoid
++                # returning multiple columns from the subquery.
++                self.set_annotation_mask({alias})
++            else:
++                self.set_annotation_mask(set(self.annotation_select).difference({alias}))
+         self.annotations[alias] = annotation
+ 
++
++
+     def resolve_expression(self, query, *args, **kwargs):
+         clone = self.clone()
+         # Subqueries need to use a different set of aliases than the outer query.
+diff --git a/mysettings.py b/mysettings.py
+new file mode 100644
+index 0000000000..c3d6895d85
+--- /dev/null
++++ b/mysettings.py
+@@ -0,0 +1,12 @@
++import os
++BASE_DIR = os.path.dirname(os.path.abspath(__file__))
++SECRET_KEY = "dummy"
++INSTALLED_APPS = [
++    "django.contrib.auth",
++    "django.contrib.contenttypes",
++    "tests.annotations",
++]
++DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
++MIDDLEWARE = []
++ROOT_URLCONF = "testurls.urls"
++ALLOWED_HOSTS = ["*"]
+diff --git a/testurls/urls.py b/testurls/urls.py
+new file mode 100644
+index 0000000000..eb89e3b92a
+--- /dev/null
++++ b/testurls/urls.py
+@@ -0,0 +1,2 @@
++from django.urls import path
++urlpatterns = []

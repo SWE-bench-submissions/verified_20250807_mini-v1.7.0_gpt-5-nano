@@ -1,0 +1,23 @@
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+index 8c790416f..f46b89ec4 100644
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -218,6 +218,8 @@ def _preprocess_options(run: Run, args: Sequence[str]) -> list[str]:
+     i = 0
+     while i < len(args):
+         argument = args[i]
++        if argument == "-v":
++            argument = "--verbose"
+         if not argument.startswith("--"):
+             processed_args.append(argument)
+             i += 1
+diff --git a/test_script.py b/test_script.py
+new file mode 100644
+index 000000000..a7d778ea4
+--- /dev/null
++++ b/test_script.py
+@@ -0,0 +1,4 @@
++def add(a,b):
++    return a+b
++
++print(add(1,2))

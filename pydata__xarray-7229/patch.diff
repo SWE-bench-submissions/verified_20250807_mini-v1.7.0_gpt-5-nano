@@ -1,0 +1,43 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+index 3f7e8f74..2177cf94 100644
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1863,7 +1863,7 @@ def where(cond, x, y, keep_attrs=None):
+         keep_attrs = lambda attrs, context: getattr(x, "attrs", {})
+ 
+     # alignment for three arguments is complicated, so don't support it yet
+-    return apply_ufunc(
++    result = apply_ufunc(
+         duck_array_ops.where,
+         cond,
+         x,
+@@ -1873,6 +1873,29 @@ def where(cond, x, y, keep_attrs=None):
+         dask="allowed",
+         keep_attrs=keep_attrs,
+     )
++    # Preserve coordinate attributes when keep_attrs is used
++    try:
++        if keep_attrs:
++            # Copy coordinate attrs from x
++            for coord in getattr(result, "coords", {}):
++                if coord in getattr(x, "coords", {}):
++                    try:
++                        result.coords[coord].attrs = x.coords[coord].attrs
++                    except Exception:
++                        pass
++            # Also copy from y when coord not present in x
++            for coord in getattr(result, "coords", {}):
++                if coord in getattr(y, "coords", {}) and coord not in getattr(x, "coords", {}):
++                    try:
++                        if hasattr(result.coords[coord], "attrs"):
++                            for k, v in getattr(y.coords[coord], "attrs", {}).items():
++                                if k not in result.coords[coord].attrs:
++                                    result.coords[coord].attrs[k] = v
++                    except Exception:
++                        pass
++    except Exception:
++        pass
++    return result
+ 
+ 
+ @overload

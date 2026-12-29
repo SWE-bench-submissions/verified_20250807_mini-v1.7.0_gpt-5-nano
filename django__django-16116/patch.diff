@@ -1,0 +1,14 @@
+diff --git a/django/core/management/commands/makemigrations.py b/django/core/management/commands/makemigrations.py
+index 2e97d9064b..d3e7afb2b4 100644
+--- a/django/core/management/commands/makemigrations.py
++++ b/django/core/management/commands/makemigrations.py
+@@ -103,6 +103,9 @@ class Command(BaseCommand):
+         self.written_files = []
+         self.verbosity = options["verbosity"]
+         self.interactive = options["interactive"]
++        # Ensure makemigrations --check does not create migrations
++        if options.get("check"):
++            options["dry_run"] = True
+         self.dry_run = options["dry_run"]
+         self.merge = options["merge"]
+         self.empty = options["empty"]

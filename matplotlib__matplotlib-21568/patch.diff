@@ -1,0 +1,21 @@
+diff --git a/lib/matplotlib/dates.py b/lib/matplotlib/dates.py
+index 0766156d64..3e611ed6fb 100644
+--- a/lib/matplotlib/dates.py
++++ b/lib/matplotlib/dates.py
+@@ -592,9 +592,15 @@ def drange(dstart, dend, delta):
+ 
+ 
+ def _wrap_in_tex(text):
++    # If any digit in text, avoid TeX wrapping to preserve spacing for date-like strings
++    if any(ch.isdigit() for ch in text):
++        return text
++    # If text contains spaces, render with \text{} inside math mode to preserve spaces
++    if ' ' in text:
++        t = text.replace('\\','\\\\').replace('{','\{').replace('}','\}')
++        return '$\\text{'+t+'}$'
+     p = r'([a-zA-Z]+)'
+     ret_text = re.sub(p, r'}$\1$\\mathdefault{', text)
+-
+     # Braces ensure dashes are not spaced like binary operators.
+     ret_text = '$\\mathdefault{'+ret_text.replace('-', '{-}')+'}$'
+     ret_text = ret_text.replace('$\\mathdefault{}$', '')

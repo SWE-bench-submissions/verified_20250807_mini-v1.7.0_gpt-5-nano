@@ -1,0 +1,30 @@
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index f581bfa3c4..0cfdd75782 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -189,6 +189,25 @@ def negated(self):
+         #      b, evaluate=evaluate)))(*self.args, evaluate=False)
+         return Relational.__new__(ops.get(self.func), *self.args)
+ 
++
++
++    def as_set(self):
++        from sympy import solveset, ConditionSet, S
++        try:
++            return solveset(self, domain=S.Reals)
++        except NotImplementedError:
++            # Fallback: build a ConditionSet with the solving symbol
++            syms = self.free_symbols
++            x = None
++            if len(syms) == 1:
++                x = next(iter(syms))
++            else:
++                for s in syms:
++                    x = s
++                    break
++            if x is not None:
++                return ConditionSet(x, self, S.Reals)
++            raise
+     def _eval_evalf(self, prec):
+         return self.func(*[s._evalf(prec) for s in self.args])
+ 

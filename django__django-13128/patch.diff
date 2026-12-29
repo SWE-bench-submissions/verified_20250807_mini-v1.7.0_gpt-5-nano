@@ -1,0 +1,23 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index d913658291..0864667142 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -78,6 +78,18 @@ class Combinable:
+         return self._combine(other, self.ADD, False)
+ 
+     def __sub__(self, other):
++        # If the left-hand side has a DateTimeField output_field and the right-hand side
++        # is not explicitly typed yet, default to a DurationField for temporal subtraction.
++        try:
++            from django.db.models import DateTimeField, DurationField
++        except Exception:
++            DateTimeField = None
++            DurationField = None
++        if DateTimeField is not None and DurationField is not None:
++            left_field = getattr(self, 'output_field', None)
++            right_field = getattr(other, 'output_field', None)
++            if left_field is not None and isinstance(left_field, DateTimeField) and right_field is None:
++                other = Value(other, output_field=DurationField())
+         return self._combine(other, self.SUB, False)
+ 
+     def __mul__(self, other):

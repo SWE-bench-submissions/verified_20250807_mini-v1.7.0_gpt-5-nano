@@ -1,0 +1,54 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d9613..7f1ac4aa97 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -155,12 +155,46 @@ def __init__(self, settings=None):
+             "dot": r" \cdot ",
+             "times": r" \times "
+         }
++        custom = self._settings['mul_symbol']
++        if custom in mul_symbol_table:
++            self._settings['mul_symbol_latex'] = mul_symbol_table[custom]
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[custom]
++        else:
++            self._settings['mul_symbol_latex'] = ' ' + str(custom) + ' '
++            self._settings['mul_symbol_latex_numbers'] = ' ' + str(custom) + ' '
++        custom = self._settings['mul_symbol']
++        if custom in mul_symbol_table:
++            custom = self._settings['mul_symbol']
++            if custom in mul_symbol_table:
++                self._settings['mul_symbol_latex'] = mul_symbol_table[custom]
++            else:
++                self._settings['mul_symbol_latex'] = ' ' + str(custom) + ' '
++
++            custom = self._settings['mul_symbol']
++            if custom in mul_symbol_table:
++                self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[custom]
++            else:
++                self._settings['mul_symbol_latex_numbers'] = ' ' + str(custom) + ' '
++
++        else:
++            self._settings['mul_symbol_latex'] = " " + str(custom) + " "
++            self._settings['mul_symbol_latex_numbers'] = " " + str(custom) + " "
+ 
+-        self._settings['mul_symbol_latex'] = \
+-            mul_symbol_table[self._settings['mul_symbol']]
++        custom = self._settings['mul_symbol']
++        if custom in mul_symbol_table:
++            self._settings['mul_symbol_latex'] = mul_symbol_table[custom]
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[custom]
++        else:
++            self._settings['mul_symbol_latex'] = ' ' + str(custom) + ' '
++            self._settings['mul_symbol_latex_numbers'] = ' ' + str(custom) + ' '
+ 
+         self._settings['mul_symbol_latex_numbers'] = \
+-            mul_symbol_table[self._settings['mul_symbol'] or 'dot']
++            custom = self._settings['mul_symbol']
++        if custom in mul_symbol_table:
++            self._settings['mul_symbol_latex_numbers'] = mul_symbol_table[custom]
++        else:
++            self._settings['mul_symbol_latex_numbers'] = ' ' + str(custom) + ' '
++
+ 
+         self._delim_dict = {'(': ')', '[': ']'}
+ 

@@ -1,0 +1,23 @@
+diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+index a3f0310735..25012ee197 100644
+--- a/sympy/printing/pycode.py
++++ b/sympy/printing/pycode.py
+@@ -348,6 +348,9 @@ def _print_NoneToken(self, arg):
+ 
+ 
+ class PythonCodePrinter(AbstractPythonCodePrinter):
++    def _print_Indexed(self, expr):
++        base, *index = expr.args
++        return "{}[{}]".format(str(base), ", ".join([self._print(ind) for ind in index]))
+ 
+     def _print_sign(self, e):
+         return '(0.0 if {e} == 0 else {f}(1, {e}))'.format(
+@@ -613,7 +616,7 @@ def _print_CodegenArrayContraction(self, expr):
+         base = expr.expr
+         contraction_indices = expr.contraction_indices
+         if not contraction_indices:
+-            return self._print(base)
++            return str(base)
+         if isinstance(base, CodegenArrayTensorProduct):
+             counter = 0
+             d = {j: min(i) for i in contraction_indices for j in i}

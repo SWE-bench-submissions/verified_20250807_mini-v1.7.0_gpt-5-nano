@@ -1,0 +1,24 @@
+diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+index d06901425d..1155f9acd8 100644
+--- a/sympy/printing/pycode.py
++++ b/sympy/printing/pycode.py
+@@ -554,3 +554,19 @@ def _print_Function(self, expr):
+         mod = expr.func.__module__ or ''
+         return '%s(%s)' % (self._module_format(mod + ('.' if mod else '') + expr.func.__name__),
+                            ', '.join(map(lambda arg: self._print(arg), expr.args)))
++def _print_Rational(self, r):
++    p = int(r.p)
++    q = int(r.q)
++    mp = self._module_format("mpmath.mpf")
++    if q == 1:
++        if p < 0:
++            return "-{}({})".format(mp, abs(p))
++        else:
++            return "{}({})".format(mp, p)
++    else:
++        if p < 0:
++            return "-{0}({1})/{0}({2})".format(mp, abs(p), q)
++        else:
++            return "{}({})/{}({})".format(mp, p, mp, q)
++
++MpmathPrinter._print_Rational = _print_Rational

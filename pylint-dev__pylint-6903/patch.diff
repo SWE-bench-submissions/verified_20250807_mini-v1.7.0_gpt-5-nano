@@ -1,0 +1,13 @@
+diff --git a/pylint/lint/parallel.py b/pylint/lint/parallel.py
+index 646d26994..d8da4c0ae 100644
+--- a/pylint/lint/parallel.py
++++ b/pylint/lint/parallel.py
+@@ -137,6 +137,8 @@ def check_parallel(
+     # is identical to the linter object here. This is required so that
+     # a custom PyLinter object can be used.
+     initializer = functools.partial(_worker_initialize, arguments=arguments)
++    if processes <= 0:
++        processes = 1
+     with multiprocessing.Pool(
+         jobs, initializer=initializer, initargs=[dill.dumps(linter)]
+     ) as pool:

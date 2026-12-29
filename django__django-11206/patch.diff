@@ -1,0 +1,26 @@
+diff --git a/django/utils/numberformat.py b/django/utils/numberformat.py
+index 88b35fc435..f1131c473a 100644
+--- a/django/utils/numberformat.py
++++ b/django/utils/numberformat.py
+@@ -27,10 +27,20 @@ def format(number, decimal_sep, decimal_pos=None, grouping=0, thousand_sep='',
+     # sign
+     sign = ''
+     if isinstance(number, Decimal):
+-        # Format values with more than 200 digits (an arbitrary cutoff) using
++        # If decimal_pos is provided, render very small values as fixed-point zeros\n        if decimal_pos is not None:\n            try:\n                thresh = Decimal('1e-{}'.format(decimal_pos))\n            except Exception:\n                thresh = None\n            if thresh is not None and number != 0 and abs(number) < thresh:\n                sign = '-' if number < 0 else ''\n                if decimal_pos > 0:\n                    zeros = '0' * decimal_pos\n                    return sign + '0' + decimal_sep + zeros\n                else:\n                    return sign + '0'\n        # Format values with more than 200 digits (an arbitrary cutoff) using
+         # scientific notation to avoid high memory usage in {:f}'.format().
+         _, digits, exponent = number.as_tuple()
+         if abs(exponent) + len(digits) > 200:
++            # If decimal_pos is provided, render very small values as fixed-point zeros
++            if decimal_pos is not None:
++                thresh = Decimal('1e-{}'.format(decimal_pos))
++            if decimal_pos is not None and number != 0 and abs(number) < thresh:
++                sign = '-' if number < 0 else ''
++                if decimal_pos > 0:
++                    zeros = '0' * decimal_pos
++                    return sign + '0' + decimal_sep + zeros
++                else:
++                    return sign + '0'
+             number = '{:e}'.format(number)
+             coefficient, exponent = number.split('e')
+             # Format the coefficient.

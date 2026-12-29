@@ -1,0 +1,33 @@
+diff --git a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+index 95302a05ca..64f834de91 100644
+--- a/sympy/matrices/expressions/blockmatrix.py
++++ b/sympy/matrices/expressions/blockmatrix.py
+@@ -162,11 +162,25 @@ def structurally_equal(self, other):
+             and self.colblocksizes == other.colblocksizes)
+ 
+     def _blockmul(self, other):
+-        if (isinstance(other, BlockMatrix) and
++        if (isinstance(other, BlockDiagMatrix) and
+                 self.colblocksizes == other.rowblocksizes):
+-            return BlockMatrix(self.blocks*other.blocks)
++            return BlockDiagMatrix(*[a*b for a, b in zip(self.args, other.args)])
++        if isinstance(other, BlockMatrix):
++            r = self.blockshape[0]
++            c = other.blockshape[1]
++            k = self.blockshape[1]
++            new_blocks = [[None for _ in range(c)] for _ in range(r)]
++            for i in range(r):
++                for j in range(c):
++                    acc = None
++                    for t in range(k):
++                        prod = self.blocks[i, t] * other.blocks[t, j]
++                        acc = prod if acc is None else acc + prod
++                    new_blocks[i][j] = acc
++            return BlockMatrix(new_blocks)
++        else:
++            return NotImplemented
+ 
+-        return self * other
+ 
+     def _blockadd(self, other):
+         if (isinstance(other, BlockMatrix)

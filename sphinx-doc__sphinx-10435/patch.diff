@@ -1,0 +1,441 @@
+diff --git a/sphinx/transforms/post_transforms/code.py b/sphinx/transforms/post_transforms/code.py
+index 3c3f54328..3b8ee17ae 100644
+--- a/sphinx/transforms/post_transforms/code.py
++++ b/sphinx/transforms/post_transforms/code.py
+@@ -73,7 +73,7 @@ class HighlightLanguageVisitor(nodes.NodeVisitor):
+             node['language'] = setting.language
+             node['force'] = setting.force
+         if 'linenos' not in node:
+-            lines = node.astext().count('\n')
++            lines = node.astext().strip().count('\n')
+             node['linenos'] = (lines >= setting.lineno_threshold - 1)
+ 
+ 
+@@ -105,7 +105,7 @@ class TrimDoctestFlagsTransform(SphinxTransform):
+ 
+     @staticmethod
+     def is_pyconsole(node: nodes.literal_block) -> bool:
+-        if node.rawsource != node.astext():
++        if node.rawsource != node.astext().strip():
+             return False  # skip parsed-literal node
+ 
+         language = node.get('language')
+diff --git a/sphinx/writers/html.py b/sphinx/writers/html.py
+index b0d442aef..aa972b48b 100644
+--- a/sphinx/writers/html.py
++++ b/sphinx/writers/html.py
+@@ -442,7 +442,7 @@ class HTMLTranslator(SphinxTranslator, BaseTranslator):
+ 
+     # overwritten
+     def visit_literal_block(self, node: Element) -> None:
+-        if node.rawsource != node.astext():
++        if node.rawsource != node.astext().strip():
+             # most probably a parsed-literal block -- don't highlight
+             return super().visit_literal_block(node)
+ 
+@@ -513,7 +513,7 @@ class HTMLTranslator(SphinxTranslator, BaseTranslator):
+ 
+         opts = self.config.highlight_options.get(lang, {})
+         highlighted = self.highlighter.highlight_block(
+-            node.astext(), lang, opts=opts, location=node, nowrap=True)
++            node.astext().strip(), lang, opts=opts, location=node, nowrap=True)
+         starttag = self.starttag(
+             node,
+             "code",
+@@ -704,7 +704,7 @@ class HTMLTranslator(SphinxTranslator, BaseTranslator):
+ 
+     # overwritten
+     def visit_Text(self, node: Text) -> None:
+-        text = node.astext()
++        text = node.astext().strip()
+         encoded = self.encode(text)
+         if self.protect_literal_text:
+             # moved here from base class's visit_literal to support
+diff --git a/sphinx/writers/html5.py b/sphinx/writers/html5.py
+index 9f33f5458..1a373990b 100644
+--- a/sphinx/writers/html5.py
++++ b/sphinx/writers/html5.py
+@@ -401,7 +401,7 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
+ 
+     # overwritten
+     def visit_literal_block(self, node: Element) -> None:
+-        if node.rawsource != node.astext():
++        if node.rawsource != node.astext().strip():
+             # most probably a parsed-literal block -- don't highlight
+             return super().visit_literal_block(node)
+ 
+@@ -472,7 +472,7 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
+ 
+         opts = self.config.highlight_options.get(lang, {})
+         highlighted = self.highlighter.highlight_block(
+-            node.astext(), lang, opts=opts, location=node, nowrap=True)
++            node.astext().strip(), lang, opts=opts, location=node, nowrap=True)
+         starttag = self.starttag(
+             node,
+             "code",
+@@ -648,7 +648,7 @@ class HTML5Translator(SphinxTranslator, BaseTranslator):
+ 
+     # overwritten
+     def visit_Text(self, node: Text) -> None:
+-        text = node.astext()
++        text = node.astext().strip()
+         encoded = self.encode(text)
+         if self.protect_literal_text:
+             # moved here from base class's visit_literal to support
+diff --git a/sphinx/writers/latex.py b/sphinx/writers/latex.py
+index e0c7d56f8..ffbe92bc7 100644
+--- a/sphinx/writers/latex.py
++++ b/sphinx/writers/latex.py
+@@ -598,7 +598,7 @@ class LaTeXTranslator(SphinxTranslator):
+                 if not self.elements['title']:
+                     # text needs to be escaped since it is inserted into
+                     # the output literally
+-                    self.elements['title'] = self.escape(node.astext())
++                    self.elements['title'] = self.escape(node.astext().strip())
+                 self.this_is_the_title = 0
+                 raise nodes.SkipNode
+             else:
+@@ -801,7 +801,7 @@ class LaTeXTranslator(SphinxTranslator):
+         self.body.append(BLANKLINE)
+ 
+     def visit_rubric(self, node: Element) -> None:
+-        if len(node) == 1 and node.astext() in ('Footnotes', _('Footnotes')):
++        if len(node) == 1 and node.astext().strip() in ('Footnotes', _('Footnotes')):
+             raise nodes.SkipNode
+         self.body.append(r'\subsubsection*{')
+         self.context.append('}' + CR)
+@@ -968,7 +968,7 @@ class LaTeXTranslator(SphinxTranslator):
+         if len(list(node.findall(nodes.paragraph))) >= 2:
+             self.table.has_oldproblematic = True
+         if isinstance(node.parent.parent, nodes.thead) or (cell.col in self.table.stubs):
+-            if len(node) == 1 and isinstance(node[0], nodes.paragraph) and node.astext() == '':
++            if len(node) == 1 and isinstance(node[0], nodes.paragraph) and node.astext().strip() == '':
+                 pass
+             else:
+                 self.body.append(r'\sphinxstyletheadfamily ')
+@@ -1513,7 +1513,7 @@ class LaTeXTranslator(SphinxTranslator):
+         if not self.is_inline(node):
+             self.body.append(CR)
+         if 'latex' in node.get('format', '').split():
+-            self.body.append(node.astext())
++            self.body.append(node.astext().strip())
+         if not self.is_inline(node):
+             self.body.append(CR)
+         raise nodes.SkipNode
+@@ -1636,7 +1636,7 @@ class LaTeXTranslator(SphinxTranslator):
+         self.body.append('}}')
+ 
+     def visit_abbreviation(self, node: Element) -> None:
+-        abbr = node.astext()
++        abbr = node.astext().strip()
+         self.body.append(r'\sphinxstyleabbreviation{')
+         # spell out the explanation once
+         if node.hasattr('explanation') and abbr not in self.handled_abbrs:
+@@ -1706,7 +1706,7 @@ class LaTeXTranslator(SphinxTranslator):
+ 
+         opts = self.config.highlight_options.get(lang, {})
+         hlcode = self.highlighter.highlight_block(
+-            node.astext(), lang, opts=opts, location=node)
++            node.astext().strip(), lang, opts=opts, location=node)
+         # TODO: Use nowrap option once LaTeX formatter supports it
+         # https://github.com/pygments/pygments/pull/1343
+         hlcode = hlcode.replace(r'\begin{Verbatim}[commandchars=\\\{\}]',
+@@ -1747,7 +1747,7 @@ class LaTeXTranslator(SphinxTranslator):
+         pass
+ 
+     def visit_literal_block(self, node: Element) -> None:
+-        if node.rawsource != node.astext():
++        if node.rawsource != node.astext().strip():
+             # most probably a parsed-literal block -- don't highlight
+             self.in_parsed_literal += 1
+             self.body.append(r'\begin{sphinxalltt}' + CR)
+@@ -1886,7 +1886,7 @@ class LaTeXTranslator(SphinxTranslator):
+         pass
+ 
+     def visit_option_string(self, node: Element) -> None:
+-        ostring = node.astext()
++        ostring = node.astext().strip()
+         self.body.append(self.encode(ostring))
+         raise nodes.SkipNode
+ 
+@@ -1987,7 +1987,7 @@ class LaTeXTranslator(SphinxTranslator):
+             replace(r'\textquotesingle{}', "'")
+ 
+     def visit_Text(self, node: Text) -> None:
+-        text = self.encode(node.astext())
++        text = self.encode(node.astext().strip())
+         self.body.append(text)
+ 
+     def depart_Text(self, node: Text) -> None:
+@@ -2008,9 +2008,9 @@ class LaTeXTranslator(SphinxTranslator):
+ 
+     def visit_math(self, node: Element) -> None:
+         if self.in_title:
+-            self.body.append(r'\protect\(%s\protect\)' % node.astext())
++            self.body.append(r'\protect\(%s\protect\)' % node.astext().strip())
+         else:
+-            self.body.append(r'\(%s\)' % node.astext())
++            self.body.append(r'\(%s\)' % node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_math_block(self, node: Element) -> None:
+@@ -2022,10 +2022,10 @@ class LaTeXTranslator(SphinxTranslator):
+         if node.get('nowrap'):
+             if label:
+                 self.body.append(r'\label{%s}' % label)
+-            self.body.append(node.astext())
++            self.body.append(node.astext().strip())
+         else:
+             from sphinx.util.math import wrap_displaymath
+-            self.body.append(wrap_displaymath(node.astext(), label,
++            self.body.append(wrap_displaymath(node.astext().strip(), label,
+                                               self.config.math_number_all))
+         raise nodes.SkipNode
+ 
+diff --git a/sphinx/writers/manpage.py b/sphinx/writers/manpage.py
+index 10e91f4a3..93eaa538c 100644
+--- a/sphinx/writers/manpage.py
++++ b/sphinx/writers/manpage.py
+@@ -236,8 +236,8 @@ class ManualPageTranslator(SphinxTranslator, BaseTranslator):
+     # overwritten -- handle footnotes rubric
+     def visit_rubric(self, node: Element) -> None:
+         self.ensure_eol()
+-        if len(node) == 1 and node.astext() in ('Footnotes', _('Footnotes')):
+-            self.body.append('.SH ' + self.deunicode(node.astext()).upper() + '\n')
++        if len(node) == 1 and node.astext().strip() in ('Footnotes', _('Footnotes')):
++            self.body.append('.SH ' + self.deunicode(node.astext().strip()).upper() + '\n')
+             raise nodes.SkipNode
+         else:
+             self.body.append('.sp\n')
+@@ -301,7 +301,7 @@ class ManualPageTranslator(SphinxTranslator, BaseTranslator):
+         if uri.startswith('mailto:') or uri.startswith('http:') or \
+            uri.startswith('https:') or uri.startswith('ftp:'):
+             # if configured, put the URL after the link
+-            if self.config.man_show_urls and node.astext() != uri:
++            if self.config.man_show_urls and node.astext().strip() != uri:
+                 if uri.startswith('mailto:'):
+                     uri = uri[7:]
+                 self.body.extend([
+@@ -419,7 +419,7 @@ class ManualPageTranslator(SphinxTranslator, BaseTranslator):
+                 raise nodes.SkipNode
+             elif self.section_level == 1:
+                 self.body.append('.SH %s\n' %
+-                                 self.deunicode(node.astext().upper()))
++                                 self.deunicode(node.astext().strip().upper()))
+                 raise nodes.SkipNode
+         return super().visit_title(node)
+ 
+@@ -431,7 +431,7 @@ class ManualPageTranslator(SphinxTranslator, BaseTranslator):
+ 
+     def visit_raw(self, node: Element) -> None:
+         if 'manpage' in node.get('format', '').split():
+-            self.body.append(node.astext())
++            self.body.append(node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_meta(self, node: Element) -> None:
+diff --git a/sphinx/writers/texinfo.py b/sphinx/writers/texinfo.py
+index cafc8341f..c2e2ff7e1 100644
+--- a/sphinx/writers/texinfo.py
++++ b/sphinx/writers/texinfo.py
+@@ -226,7 +226,7 @@ class TexinfoTranslator(SphinxTranslator):
+         title: str = self.settings.title
+         if not title:
+             title_node = self.document.next_node(nodes.title)
+-            title = title_node.astext() if title_node else '<untitled>'
++            title = title_node.astext().strip() if title_node else '<untitled>'
+         elements['title'] = self.escape_id(title) or '<untitled>'
+         # filename
+         if not elements['filename']:
+@@ -554,7 +554,7 @@ class TexinfoTranslator(SphinxTranslator):
+         self.curfilestack.pop()
+ 
+     def visit_Text(self, node: Text) -> None:
+-        s = self.escape(node.astext())
++        s = self.escape(node.astext().strip())
+         if self.escape_newlines:
+             s = s.replace('\n', ' ')
+         if self.escape_hyphens:
+@@ -626,7 +626,7 @@ class TexinfoTranslator(SphinxTranslator):
+         self.body.append('\n\n')
+ 
+     def visit_rubric(self, node: Element) -> None:
+-        if len(node) == 1 and node.astext() in ('Footnotes', _('Footnotes')):
++        if len(node) == 1 and node.astext().strip() in ('Footnotes', _('Footnotes')):
+             raise nodes.SkipNode
+         try:
+             rubric = self.rubrics[self.section_level]
+@@ -681,7 +681,7 @@ class TexinfoTranslator(SphinxTranslator):
+             return
+         if isinstance(node[0], nodes.image):
+             return
+-        name = node.get('name', node.astext()).strip()
++        name = node.get('name', node.astext().strip()).strip()
+         uri = node.get('refuri', '')
+         if not uri and node.get('refid'):
+             uri = '%' + self.curfilestack[-1] + '#' + node['refid']
+@@ -746,7 +746,7 @@ class TexinfoTranslator(SphinxTranslator):
+         raise nodes.SkipNode
+ 
+     def visit_title_reference(self, node: Element) -> None:
+-        text = node.astext()
++        text = node.astext().strip()
+         self.body.append('@cite{%s}' % self.escape_arg(text))
+         raise nodes.SkipNode
+ 
+@@ -850,7 +850,7 @@ class TexinfoTranslator(SphinxTranslator):
+         self.in_footnote -= 1
+ 
+     def visit_footnote_reference(self, node: Element) -> None:
+-        num = node.astext().strip()
++        num = node.astext().strip().strip()
+         try:
+             footnode, used = self.footnotestack[-1][num]
+         except (KeyError, IndexError) as exc:
+@@ -1167,7 +1167,7 @@ class TexinfoTranslator(SphinxTranslator):
+     def visit_raw(self, node: Element) -> None:
+         format = node.get('format', '').split()
+         if 'texinfo' in format or 'texi' in format:
+-            self.body.append(node.astext())
++            self.body.append(node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_figure(self, node: Element) -> None:
+@@ -1254,12 +1254,12 @@ class TexinfoTranslator(SphinxTranslator):
+     def visit_system_message(self, node: Element) -> None:
+         self.body.append('\n@verbatim\n'
+                          '<SYSTEM MESSAGE: %s>\n'
+-                         '@end verbatim\n' % node.astext())
++                         '@end verbatim\n' % node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_comment(self, node: Element) -> None:
+         self.body.append('\n')
+-        for line in node.astext().splitlines():
++        for line in node.astext().strip().splitlines():
+             self.body.append('@c %s\n' % line)
+         raise nodes.SkipNode
+ 
+@@ -1343,7 +1343,7 @@ class TexinfoTranslator(SphinxTranslator):
+         self.footnotestack.pop()
+ 
+     def visit_centered(self, node: Element) -> None:
+-        txt = self.escape_arg(node.astext())
++        txt = self.escape_arg(node.astext().strip())
+         self.body.append('\n\n@center %s\n\n' % txt)
+         raise nodes.SkipNode
+ 
+@@ -1468,7 +1468,7 @@ class TexinfoTranslator(SphinxTranslator):
+             self.body.append(', ')
+         else:
+             self.first_param = 0
+-        text = self.escape(node.astext())
++        text = self.escape(node.astext().strip())
+         # replace no-break spaces with normal ones
+         text = text.replace(' ', '@w{ }')
+         self.body.append(text)
+@@ -1486,7 +1486,7 @@ class TexinfoTranslator(SphinxTranslator):
+         #     @deffn {Class} Foo
+         #     -- instead of --
+         #     @deffn {Class} class Foo
+-        txt = node.astext().strip()
++        txt = node.astext().strip().strip()
+         if ((self.descs and txt == self.descs[-1]['objtype']) or
+                 (self.desc_type_name and txt in self.desc_type_name.split())):
+             raise nodes.SkipNode
+@@ -1503,7 +1503,7 @@ class TexinfoTranslator(SphinxTranslator):
+         pass
+ 
+     def visit_abbreviation(self, node: Element) -> None:
+-        abbr = node.astext()
++        abbr = node.astext().strip()
+         self.body.append('@abbr{')
+         if node.hasattr('explanation') and abbr not in self.handled_abbrs:
+             self.context.append(',%s}' % self.escape_arg(node['explanation']))
+@@ -1545,12 +1545,12 @@ class TexinfoTranslator(SphinxTranslator):
+         pass
+ 
+     def visit_math(self, node: Element) -> None:
+-        self.body.append('@math{' + self.escape_arg(node.astext()) + '}')
++        self.body.append('@math{' + self.escape_arg(node.astext().strip()) + '}')
+         raise nodes.SkipNode
+ 
+     def visit_math_block(self, node: Element) -> None:
+         if node.get('label'):
+             self.add_anchor(node['label'], node)
+         self.body.append('\n\n@example\n%s\n@end example\n\n' %
+-                         self.escape_arg(node.astext()))
++                         self.escape_arg(node.astext().strip()))
+         raise nodes.SkipNode
+diff --git a/sphinx/writers/text.py b/sphinx/writers/text.py
+index 8df01012c..7188c3a4e 100644
+--- a/sphinx/writers/text.py
++++ b/sphinx/writers/text.py
+@@ -485,7 +485,7 @@ class TextTranslator(SphinxTranslator):
+ 
+     def visit_title(self, node: Element) -> None:
+         if isinstance(node.parent, nodes.Admonition):
+-            self.add_text(node.astext() + ': ')
++            self.add_text(node.astext().strip() + ': ')
+             raise nodes.SkipNode
+         self.new_state(0)
+ 
+@@ -605,7 +605,7 @@ class TextTranslator(SphinxTranslator):
+             self.add_text(', ')
+         else:
+             self.first_param = 0
+-        self.add_text(node.astext())
++        self.add_text(node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_desc_optional(self, node: Element) -> None:
+@@ -1111,15 +1111,15 @@ class TextTranslator(SphinxTranslator):
+         pass
+ 
+     def visit_footnote_reference(self, node: Element) -> None:
+-        self.add_text('[%s]' % node.astext())
++        self.add_text('[%s]' % node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_citation_reference(self, node: Element) -> None:
+-        self.add_text('[%s]' % node.astext())
++        self.add_text('[%s]' % node.astext().strip())
+         raise nodes.SkipNode
+ 
+     def visit_Text(self, node: Text) -> None:
+-        self.add_text(node.astext())
++        self.add_text(node.astext().strip())
+ 
+     def depart_Text(self, node: Text) -> None:
+         pass
+@@ -1152,7 +1152,7 @@ class TextTranslator(SphinxTranslator):
+ 
+     def visit_system_message(self, node: Element) -> None:
+         self.new_state(0)
+-        self.add_text('<SYSTEM MESSAGE: %s>' % node.astext())
++        self.add_text('<SYSTEM MESSAGE: %s>' % node.astext().strip())
+         self.end_state()
+         raise nodes.SkipNode
+ 
+@@ -1166,7 +1166,7 @@ class TextTranslator(SphinxTranslator):
+     def visit_raw(self, node: Element) -> None:
+         if 'text' in node.get('format', '').split():
+             self.new_state(0)
+-            self.add_text(node.astext())
++            self.add_text(node.astext().strip())
+             self.end_state(wrap = False)
+         raise nodes.SkipNode
+ 
+diff --git a/tox.ini b/tox.ini
+index 105a02597..90ada0821 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -29,7 +29,7 @@ setenv =
+     PYTHONWARNINGS = all
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -X warn_default_encoding -m pytest --durations 25 {posargs}
++    python -X dev -X warn_default_encoding -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:du-latest]
+ commands =

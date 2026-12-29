@@ -1,0 +1,19 @@
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index 88adadb37d..cae6082a39 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -27,6 +27,14 @@ class BoundField:
+             self.label = self.field.label
+         self.help_text = field.help_text or ''
+ 
++    def did_change(self):
++        data_value = self.value()
++        initial_value = self.initial
++        try:
++            return self.field.has_changed(initial_value, data_value)
++        except Exception:
++            return True
++
+     def __str__(self):
+         """Render this field as an HTML widget."""
+         if self.field.show_hidden_initial:

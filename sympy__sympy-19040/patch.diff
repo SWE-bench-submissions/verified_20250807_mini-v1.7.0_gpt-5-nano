@@ -1,0 +1,24 @@
+diff --git a/sympy/polys/polytools.py b/sympy/polys/polytools.py
+index 68b69d1a24..a998c2af31 100644
+--- a/sympy/polys/polytools.py
++++ b/sympy/polys/polytools.py
+@@ -6006,8 +6006,19 @@ def _generic_factor_list(expr, gens, args, method):
+         coeff = cp/cq
+ 
+         if not opt.frac:
++            # When an extension is provided, avoid any extra simplification
++            # path that could drop a factor (e.g., due to commutative
++            # simplifications across multiple generators). Reconstruct the
++            # factorization explicitly from the factor list to preserve all
++            # factors as produced by the factoring routine.
++            if getattr(opt, 'extension', None):
++                return coeff, [(f, k) for f, k in fp]
+             return coeff, fp
+         else:
++            # As with the non-fraction case, preserve all factors when an
++            # extension is present to avoid dropping cross-variable factors.
++            if getattr(opt, 'extension', None):
++                return coeff, [(f, k) for f, k in fp], [(f, k) for f, k in fq]
+             return coeff, fp, fq
+     else:
+         raise PolynomialError("a polynomial expected, got %s" % expr)

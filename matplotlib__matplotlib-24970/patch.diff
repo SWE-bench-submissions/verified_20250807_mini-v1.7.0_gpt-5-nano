@@ -1,0 +1,13 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 2d3072da04..33902688a8 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -735,7 +735,7 @@ class Colormap:
+         if bytes:
+             lut = (lut * 255).astype(np.uint8)
+ 
+-        rgba = lut.take(xa, axis=0, mode='clip')
++        rgba = lut.take(idx, axis=0, mode='clip')
+ 
+         if alpha is not None:
+             alpha = np.clip(alpha, 0, 1)

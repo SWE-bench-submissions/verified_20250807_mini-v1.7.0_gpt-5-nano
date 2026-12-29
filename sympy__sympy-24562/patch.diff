@@ -1,0 +1,25 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 52f7ea45ad..7cc4f9f121 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1587,6 +1587,20 @@ class Rational(Number):
+ 
+     @cacheit
+     def __new__(cls, p, q=None, gcd=None):
++        if q is not None:
++            # Robust two-argument Rational construction: p/q
++            if isinstance(p, Rational):
++                rp = p
++            else:
++                rp = Rational(p)
++            if isinstance(q, Rational):
++                rq = q
++            else:
++                rq = Rational(q)
++            obj = object.__new__(cls)
++            obj.p = rp.p * rq.q
++            obj.q = rp.q * rq.p
++            return obj
+         if q is None:
+             if isinstance(p, Rational):
+                 return p

@@ -1,0 +1,31 @@
+diff --git a/xarray/core/common.py b/xarray/core/common.py
+index 3c328f42..4e4312b3 100644
+--- a/xarray/core/common.py
++++ b/xarray/core/common.py
+@@ -2020,10 +2020,24 @@ def ones_like(
+ def get_chunksizes(
+     variables: Iterable[Variable],
+ ) -> Mapping[Any, tuple[int, ...]]:
+-
+     chunks: dict[Any, tuple[int, ...]] = {}
+     for v in variables:
+-        if hasattr(v.data, "chunks"):
++        enc = getattr(v, "encoding", None)
++        chunks_from_enc = None
++        if isinstance(enc, dict) and "chunks" in enc:
++            cval = enc["chunks"]
++            if isinstance(cval, dict):
++                chunks_from_enc = cval
++        if chunks_from_enc:
++            for dim, c in chunks_from_enc.items():
++                if dim in chunks and c != chunks[dim]:
++                    raise ValueError(
++                        f"Object has inconsistent chunks along dimension {dim}. "
++                        "This can be fixed by calling unify_chunks()."
++                    )
++                chunks[dim] = c
++            continue
++        if hasattr(v, "chunksizes"):
+             for dim, c in v.chunksizes.items():
+                 if dim in chunks and c != chunks[dim]:
+                     raise ValueError(

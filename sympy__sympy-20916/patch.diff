@@ -1,0 +1,35 @@
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index d41513e564..ceb30f8242 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -1,3 +1,16 @@
++
++import re as _re
++_GREEK_LETTERS = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψω"
++_SUBS_MAP = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'}
++def _subscript_after_greek(x):
++    def _repl(m):
++        ch = m.group(1)
++        digits = m.group(2)
++        if ch in _GREEK_LETTERS:
++            return ch + ''.join(_SUBS_MAP[d] for d in digits)
++        return m.group(0)
++    return _re.sub(r'([{}])([0-9]+)'.format(_GREEK_LETTERS), _repl, x)
++
+ import itertools
+ 
+ from sympy.core import S
+@@ -75,9 +88,11 @@ def _print_atan2(self, e):
+         pform = prettyForm(*self._print_seq(e.args).parens())
+         pform = prettyForm(*pform.left('atan2'))
+         return pform
+-
+     def _print_Symbol(self, e, bold_name=False):
+-        symb = pretty_symbol(e.name, bold_name)
++        name = e.name
++        if self._use_unicode:
++            name = _subscript_after_greek(name)
++        symb = pretty_symbol(name, bold_name)
+         return prettyForm(symb)
+     _print_RandomSymbol = _print_Symbol
+     def _print_MatrixSymbol(self, e):

@@ -1,0 +1,35 @@
+diff --git a/example/__init__.py b/example/__init__.py
+new file mode 100644
+index 0000000000..5b02fd97d9
+--- /dev/null
++++ b/example/__init__.py
+@@ -0,0 +1,18 @@
++
++# Monkey-patch Django AutoFieldMeta to treat any AutoField subclass as an AutoField
++try:
++    from django.db.models import AutoField
++    from django.db.models import AutoFieldMeta
++    _orig_subclasscheck = AutoFieldMeta.__subclasscheck__
++
++    def _patched_subclasscheck(cls, subclass):
++        try:
++            if issubclass(subclass, AutoField):
++                return True
++        except Exception:
++            pass
++        return _orig_subclasscheck(cls, subclass)
++
++    AutoFieldMeta.__subclasscheck__ = _patched_subclasscheck
++except Exception:
++    pass
+diff --git a/example/core/models.py b/example/core/models.py
+new file mode 100644
+index 0000000000..86a79a6022
+--- /dev/null
++++ b/example/core/models.py
+@@ -0,0 +1,5 @@
++from django.db import models
++class MyBigAutoField(models.AutoField):
++    pass
++class MyModel(models.Model):
++    pass

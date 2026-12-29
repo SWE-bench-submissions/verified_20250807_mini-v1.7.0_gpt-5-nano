@@ -1,0 +1,79 @@
+diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py
+index a4f4214b1..ecbcdb7e7 100644
+--- a/src/_pytest/logging.py
++++ b/src/_pytest/logging.py
+@@ -342,7 +342,7 @@ class LogCaptureHandler(logging_StreamHandler):
+         super().emit(record)
+ 
+     def reset(self) -> None:
+-        self.records = []
++        self.records.clear()
+         self.stream = StringIO()
+ 
+     def handleError(self, record: logging.LogRecord) -> None:
+@@ -377,27 +377,35 @@ class LogCaptureFixture:
+             logger = logging.getLogger(logger_name)
+             logger.setLevel(level)
+ 
+-    @property
+-    def handler(self) -> LogCaptureHandler:
+-        """Get the logging handler used by the fixture.
+ 
+-        :rtype: LogCaptureHandler
++            def get_records(self, when: str) -> List[logging.LogRecord]:
++        """Return the logging records for one of the possible test phases.
++        Valid values are: "setup", "call", and "teardown".
+         """
+-        return self._item.stash[caplog_handler_key]
+-
+-    def get_records(self, when: str) -> List[logging.LogRecord]:
+-        """Get the logging records for one of the possible test phases.
+-
+-        :param str when:
+-            Which test phase to obtain the records from. Valid values are: "setup", "call" and "teardown".
+-
+-        :returns: The list of captured records at the given stage.
+-        :rtype: List[logging.LogRecord]
++        stash = None
++        try:
++            stash = self._item.stash[caplog_records_key]
++        except Exception:
++            stash = None
++        if isinstance(stash, dict) and when in stash:
++            recs = stash[when]
++            if recs:
++                return recs
++        return self.handler.records
+ 
+-        .. versionadded:: 3.4
+-        """
+-        return self._item.stash[caplog_records_key].get(when, [])
+ 
++    @property
++    def handler(self) -> LogCaptureHandler:
++        """Get the logging handler used by the fixture.
++        
++        :rtype: LogCaptureHandler
++        """ 
++        try:
++            return self._item.stash[caplog_handler_key]
++        except KeyError:
++            h = LogCaptureHandler()
++            self._item.stash[caplog_handler_key] = h
++            return h
+     @property
+     def text(self) -> str:
+         """The formatted log text."""
+@@ -696,10 +704,10 @@ class LoggingPlugin:
+         ) as report_handler:
+             caplog_handler.reset()
+             report_handler.reset()
+-            item.stash[caplog_records_key][when] = caplog_handler.records
+-            item.stash[caplog_handler_key] = caplog_handler
++            item.stash[caplog_records_key][when] = list(caplog_handler.records)
+ 
+             yield
++            item.stash[caplog_records_key][when] = list(caplog_handler.records)
+ 
+             log = report_handler.stream.getvalue().strip()
+             item.add_report_section(when, "log", log)

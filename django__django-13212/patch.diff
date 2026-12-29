@@ -1,0 +1,12 @@
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+index dc084b8692..0f1b715d91 100644
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -146,7 +146,6 @@ class ValidationError(Exception):
+         # Trigger an AttributeError if this ValidationError
+         # doesn't have an error_dict.
+         getattr(self, 'error_dict')
+-
+         return dict(self)
+ 
+     @property

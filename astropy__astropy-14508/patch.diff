@@ -1,0 +1,27 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 118bfced89..7c4bd3d1f5 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1344,3 +1344,11 @@ def _pad(input):
+     else:
+         strlen = _len % Card.length
+         return input + " " * (Card.length - strlen)
++
++# Compatibility wrapper: prefer Python's string representation for floats when it fits.
++_format_float__orig = _format_float
++def _format_float(value):
++    py_str = str(value)
++    if len(py_str) <= 20 and ('.' in py_str or 'E' in py_str or 'e' in py_str):
++        return py_str
++    return _format_float__orig(value)
+diff --git a/pyproject.toml b/pyproject.toml
+index 65df5b1b77..d02c4f9eda 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools",
++requires = ["setuptools==68.0.0",
+             "setuptools_scm>=6.2",
+             "wheel",
+             "cython==0.29.30",

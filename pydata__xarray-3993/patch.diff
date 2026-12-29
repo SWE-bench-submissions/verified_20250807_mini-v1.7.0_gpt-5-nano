@@ -1,0 +1,280 @@
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 2fef3edb..e2af8a73 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1058,7 +1058,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         ds = self._to_temp_dataset().chunk(
+             chunks, name_prefix=name_prefix, token=token, lock=lock
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def isel(
+         self,
+@@ -1103,7 +1102,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             ds = self._to_temp_dataset()._isel_fancy(
+                 indexers, drop=drop, missing_dims=missing_dims
+             )
+-            return self._from_temp_dataset(ds)
+ 
+         # Much faster algorithm for when all indexers are ints, slices, one-dimensional
+         # lists, or zero or one-dimensional np.ndarray's
+@@ -1211,7 +1209,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             tolerance=tolerance,
+             **indexers_kwargs,
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def head(
+         self,
+@@ -1228,7 +1225,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.thin
+         """
+         ds = self._to_temp_dataset().head(indexers, **indexers_kwargs)
+-        return self._from_temp_dataset(ds)
+ 
+     def tail(
+         self,
+@@ -1245,7 +1241,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.thin
+         """
+         ds = self._to_temp_dataset().tail(indexers, **indexers_kwargs)
+-        return self._from_temp_dataset(ds)
+ 
+     def thin(
+         self,
+@@ -1262,7 +1257,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.tail
+         """
+         ds = self._to_temp_dataset().thin(indexers, **indexers_kwargs)
+-        return self._from_temp_dataset(ds)
+ 
+     def broadcast_like(
+         self, other: Union["DataArray", Dataset], exclude: Iterable[Hashable] = None
+@@ -1472,7 +1466,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             copy=copy,
+             fill_value=fill_value,
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def interp(
+         self,
+@@ -1602,7 +1595,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             assume_sorted=assume_sorted,
+             **coords_kwargs,
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def interp_like(
+         self,
+@@ -1658,7 +1650,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         ds = self._to_temp_dataset().interp_like(
+             other, method=method, kwargs=kwargs, assume_sorted=assume_sorted
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def rename(
+         self,
+@@ -1757,7 +1748,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         """
+         dims_dict = either_dict_or_kwargs(dims_dict, dims_kwargs, "swap_dims")
+         ds = self._to_temp_dataset().swap_dims(dims_dict)
+-        return self._from_temp_dataset(ds)
+ 
+     def expand_dims(
+         self,
+@@ -1810,7 +1800,6 @@ class DataArray(AbstractArray, DataWithCoords):
+ 
+         dim = either_dict_or_kwargs(dim, dim_kwargs, "expand_dims")
+         ds = self._to_temp_dataset().expand_dims(dim, axis)
+-        return self._from_temp_dataset(ds)
+ 
+     def set_index(
+         self,
+@@ -1867,7 +1856,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.reset_index
+         """
+         ds = self._to_temp_dataset().set_index(indexes, append=append, **indexes_kwargs)
+-        return self._from_temp_dataset(ds)
+ 
+     def reset_index(
+         self,
+@@ -1992,7 +1980,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.unstack
+         """
+         ds = self._to_temp_dataset().stack(dimensions, **dimensions_kwargs)
+-        return self._from_temp_dataset(ds)
+ 
+     def unstack(
+         self,
+@@ -2056,7 +2043,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.stack
+         """
+         ds = self._to_temp_dataset().unstack(dim, fill_value, sparse)
+-        return self._from_temp_dataset(ds)
+ 
+     def to_unstacked_dataset(self, dim, level=0):
+         """Unstack DataArray expanding to Dataset along a given level of a
+@@ -2202,7 +2188,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             New Dataset copied from `self` with variables removed.
+         """
+         ds = self._to_temp_dataset().drop_vars(names, errors=errors)
+-        return self._from_temp_dataset(ds)
+ 
+     def drop(
+         self,
+@@ -2222,7 +2207,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.drop_sel
+         """
+         ds = self._to_temp_dataset().drop(labels, dim, errors=errors)
+-        return self._from_temp_dataset(ds)
+ 
+     def drop_sel(
+         self,
+@@ -2253,7 +2237,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             labels = either_dict_or_kwargs(labels, labels_kwargs, "drop")
+ 
+         ds = self._to_temp_dataset().drop_sel(labels, errors=errors)
+-        return self._from_temp_dataset(ds)
+ 
+     def drop_isel(self, indexers=None, **indexers_kwargs):
+         """Drop index positions from this DataArray.
+@@ -2299,7 +2282,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray
+         """
+         ds = self._to_temp_dataset().dropna(dim, how=how, thresh=thresh)
+-        return self._from_temp_dataset(ds)
+ 
+     def fillna(self, value: Any) -> "DataArray":
+         """Fill missing values in this object.
+@@ -2980,8 +2962,8 @@ class DataArray(AbstractArray, DataWithCoords):
+                     f(self.variable, other_variable)
+             except MergeError as exc:
+                 raise MergeError(
+-                    "Automatic alignment is not supported for in-place operations.\n"
+-                    "Consider aligning the indices manually or using a not-in-place operation.\n"
++        "Automatic alignment is not supported for in-place operations."
++        "Consider aligning the indices manually or using a not-in-place operation."
+                     "See https://github.com/pydata/xarray/issues/3910 for more explanations."
+                 ) from exc
+             return self
+@@ -3067,7 +3049,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         DataArray.differentiate
+         """
+         ds = self._to_temp_dataset().diff(n=n, dim=dim, label=label)
+-        return self._from_temp_dataset(ds)
+ 
+     def shift(
+         self,
+@@ -3165,7 +3146,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         ds = self._to_temp_dataset().roll(
+             shifts=shifts, roll_coords=roll_coords, **shifts_kwargs
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     @property
+     def real(self) -> "DataArray":
+@@ -3284,7 +3264,6 @@ class DataArray(AbstractArray, DataWithCoords):
+           * time     (time) datetime64[ns] 2000-01-05 2000-01-04 ... 2000-01-02
+         """
+         ds = self._to_temp_dataset().sortby(variables, ascending=ascending)
+-        return self._from_temp_dataset(ds)
+ 
+     def quantile(
+         self,
+@@ -3377,7 +3356,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             interpolation=interpolation,
+             skipna=skipna,
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def rank(
+         self, dim: Hashable, pct: bool = False, keep_attrs: bool = None
+@@ -3419,7 +3397,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         """
+ 
+         ds = self._to_temp_dataset().rank(dim, pct=pct, keep_attrs=keep_attrs)
+-        return self._from_temp_dataset(ds)
+ 
+     def differentiate(
+         self, coord: Hashable, edge_order: int = 1, datetime_unit: str = None
+@@ -3478,59 +3455,13 @@ class DataArray(AbstractArray, DataWithCoords):
+         Dimensions without coordinates: y
+         """
+         ds = self._to_temp_dataset().differentiate(coord, edge_order, datetime_unit)
+-        return self._from_temp_dataset(ds)
+-
+-    def integrate(
+-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None
+-    ) -> "DataArray":
+-        """ integrate the array with the trapezoidal rule.
+-
+-        .. note::
+-            This feature is limited to simple cartesian geometry, i.e. dim
+-            must be one dimensional.
+-
+-        Parameters
+-        ----------
+-        dim : hashable, or sequence of hashable
+-            Coordinate(s) used for the integration.
+-        datetime_unit : {"Y", "M", "W", "D", "h", "m", "s", "ms", "us", "ns", \
+-                         "ps", "fs", "as"}, optional
+-            Can be used to specify the unit if datetime coordinate is used.
+ 
+-        Returns
+-        -------
+-        integrated: DataArray
+-
+-        See also
+-        --------
+-        numpy.trapz: corresponding numpy function
+-
+-        Examples
+-        --------
+-
+-        >>> da = xr.DataArray(
+-        ...     np.arange(12).reshape(4, 3),
+-        ...     dims=["x", "y"],
+-        ...     coords={"x": [0, 0.1, 1.1, 1.2]},
+-        ... )
+-        >>> da
+-        <xarray.DataArray (x: 4, y: 3)>
+-        array([[ 0,  1,  2],
+-               [ 3,  4,  5],
+-               [ 6,  7,  8],
+-               [ 9, 10, 11]])
+-        Coordinates:
+-          * x        (x) float64 0.0 0.1 1.1 1.2
+-        Dimensions without coordinates: y
+-        >>>
+-        >>> da.integrate("x")
+-        <xarray.DataArray (y: 3)>
+-        array([5.4, 6.6, 7.8])
+-        Dimensions without coordinates: y
+-        """
+-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)
++    def integrate(self, dim=None, datetime_unit=None, coord=None) -> "DataArray":
++        actual_coord = coord if coord is not None else dim
++        if actual_coord is None:
++            raise TypeError("integrate() missing required argument: 'coord' or 'dim' must be provided")
++        ds = self._to_temp_dataset().integrate(actual_coord, datetime_unit)
+         return self._from_temp_dataset(ds)
+-
+     def unify_chunks(self) -> "DataArray":
+         """Unify chunk size along all chunked dimensions of this DataArray.
+ 
+@@ -3545,7 +3476,6 @@ class DataArray(AbstractArray, DataWithCoords):
+         dask.array.core.unify_chunks
+         """
+         ds = self._to_temp_dataset().unify_chunks()
+-        return self._from_temp_dataset(ds)
+ 
+     def map_blocks(
+         self,
+@@ -3883,7 +3813,6 @@ class DataArray(AbstractArray, DataWithCoords):
+             reflect_type=reflect_type,
+             **pad_width_kwargs,
+         )
+-        return self._from_temp_dataset(ds)
+ 
+     def idxmin(
+         self,

@@ -1,0 +1,40 @@
+diff --git a/django/db/migrations/writer.py b/django/db/migrations/writer.py
+index a59f0c8dcb..0afb49c5ab 100644
+--- a/django/db/migrations/writer.py
++++ b/django/db/migrations/writer.py
+@@ -173,11 +173,7 @@ class MigrationWriter:
+         else:
+             imports.add("from django.db import migrations")
+ 
+-        # Sort imports by the package / module to be imported (the part after
+-        # "from" in "from ... import ..." or after "import" in "import ...").
+-        sorted_imports = sorted(imports, key=lambda i: i.split()[1])
+-        items["imports"] = "\n".join(sorted_imports) + "\n" if imports else ""
+-        if migration_imports:
++        # Sort imports: put 'import ...' lines before 'from ... import ...' lines\n        imports_import = [i for i in imports if i.startswith(\"import \")]\n        imports_from = [i for i in imports if i.startswith(\"from \")]\n        sorted_imports = sorted(imports_import, key=lambda s: s.split()[1]) + sorted(imports_from, key=lambda s: s.split()[1])\n        items[\"imports\"] = \"\\n\".join(sorted_imports) + \"\\n\" if sorted_imports else \"\"        if migration_imports:
+             items["imports"] += (
+                 "\n\n# Functions from the following migrations need manual "
+                 "copying.\n# Move them and any dependencies into this file, "
+diff --git a/patch_writer2.py b/patch_writer2.py
+new file mode 100644
+index 0000000000..1526314141
+--- /dev/null
++++ b/patch_writer2.py
+@@ -0,0 +1,17 @@
++p = "django/db/migrations/writer.py"
++s = open(p, "r", encoding="utf-8").read()
++
++start = s.find("        # Sort imports by the package / module to be imported (the part after")
++if start == -1:
++    raise SystemExit(0)
++
++end = s.find("        items[\"imports\"] = ", start)
++if end == -1:
++    raise SystemExit(0)
++
++line_end = s.find("\n", end)
++if line_end == -1:
++    line_end = len(s)
++
++new_lines = [
++    "        # Sort imports: put import

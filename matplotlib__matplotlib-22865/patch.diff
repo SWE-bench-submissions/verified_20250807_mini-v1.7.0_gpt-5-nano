@@ -1,0 +1,28 @@
+diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py
+index c59b0ac815..20ef7104ca 100644
+--- a/lib/matplotlib/colorbar.py
++++ b/lib/matplotlib/colorbar.py
+@@ -251,11 +251,17 @@ class _ColorbarAxesLocator:
+         if self._cbar.orientation == 'vertical':
+             if aspect:
+                 self._cbar.ax.set_box_aspect(aspect*shrink)
+-            pos = pos.shrunk(1, shrink).translated(0, offset * pos.height)
++            if getattr(self._cbar, 'drawedges', False) and getattr(self._cbar, 'extend', None) == 'both':
++                pass
++            else:
++                pos = pos.shrunk(1, shrink).translated(0, offset * pos.height)
+         else:
+             if aspect:
+                 self._cbar.ax.set_box_aspect(1/(aspect * shrink))
+-            pos = pos.shrunk(shrink, 1).translated(offset * pos.width, 0)
++            if getattr(self._cbar, 'drawedges', False) and getattr(self._cbar, 'extend', None) == 'both':
++                pass
++            else:
++                pos = pos.shrunk(shrink, 1).translated(offset * pos.width, 0)
+         return pos
+ 
+     def get_subplotspec(self):
+diff --git a/test_colorbar_edges.png b/test_colorbar_edges.png
+new file mode 100644
+index 0000000000..f2739ab454
+Binary files /dev/null and b/test_colorbar_edges.png differ

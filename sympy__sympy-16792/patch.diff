@@ -1,0 +1,19 @@
+diff --git a/sympy/utilities/autowrap.py b/sympy/utilities/autowrap.py
+index bd6afb12d1..996a64f8bf 100644
+--- a/sympy/utilities/autowrap.py
++++ b/sympy/utilities/autowrap.py
+@@ -421,12 +421,10 @@ def _partition_args(self, args):
+                 py_args.append(arg)
+             else:
+                 py_args.append(arg)
+-        # Find arguments that are array dimensions. These can be inferred
+-        # locally in the Cython code.
++            # Find arguments that are array dimensions. These can be inferred
+             if isinstance(arg, (InputArgument, InOutArgument)) and arg.dimensions:
+                 dims = [d[1] + 1 for d in arg.dimensions]
+-                sym_dims = [(i, d) for (i, d) in enumerate(dims) if
+-                            isinstance(d, Symbol)]
++                sym_dims = [(i, d) for (i, d) in enumerate(dims) if isinstance(d, Symbol)]
+                 for (i, d) in sym_dims:
+                     py_inferred[d] = (arg.name, i)
+         for arg in args:

@@ -1,0 +1,19 @@
+diff --git a/sympy/printing/mathematica.py b/sympy/printing/mathematica.py
+index ea7e3a2d94..f4c24082b6 100644
+--- a/sympy/printing/mathematica.py
++++ b/sympy/printing/mathematica.py
+@@ -101,6 +101,14 @@ def _print_Function(self, expr):
+                     return "%s[%s]" % (mfunc, self.stringify(expr.args, ", "))
+         return expr.func.__name__ + "[%s]" % self.stringify(expr.args, ", ")
+ 
++    def _print_Max(self, expr):
++        if len(expr.args) == 2:
++            a, b = expr.args[0], expr.args[1]
++            if getattr(a, 'is_Symbol', False) and getattr(b, 'is_Number', False):
++                return "Max[" + self.doprint(a) + ", " + self.doprint(b) + "]"
++            if getattr(b, 'is_Symbol', False) and getattr(a, 'is_Number', False):
++                return "Max[" + self.doprint(b) + ", " + self.doprint(a) + "]"
++        return "Max[" + ", ".join(self.doprint(a) for a in expr.args) + "]"
+     def _print_Integral(self, expr):
+         if len(expr.variables) == 1 and not expr.limits[0][1:]:
+             args = [expr.args[0], expr.variables[0]]

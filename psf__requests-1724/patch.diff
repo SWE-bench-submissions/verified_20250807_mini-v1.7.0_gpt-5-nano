@@ -1,0 +1,74 @@
+diff --git a/requests/models.py b/requests/models.py
+index f82f56a3..142bb393 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -307,7 +307,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         """Prepares the given HTTP method."""
+         self.method = method
+         if self.method is not None:
+-            self.method = self.method.upper()
++            self.method = str(self.method).upper()
+ 
+     def prepare_url(self, url, params):
+         """Prepares the given HTTP URL."""
+diff --git a/requests/packages/urllib3/request.py b/requests/packages/urllib3/request.py
+index 66a9a0e6..b1907a55 100644
+--- a/requests/packages/urllib3/request.py
++++ b/requests/packages/urllib3/request.py
+@@ -67,7 +67,7 @@ class RequestMethods(object):
+         :meth:`request_encode_url`, :meth:`request_encode_body`,
+         or even the lowest level :meth:`urlopen`.
+         """
+-        method = method.upper()
++        method = str(method).upper()
+ 
+         if method in self._encode_url_methods:
+             return self.request_encode_url(method, url, fields=fields,
+diff --git a/requests/sessions.py b/requests/sessions.py
+index cc72f65d..6c787915 100644
+--- a/requests/sessions.py
++++ b/requests/sessions.py
+@@ -254,7 +254,7 @@ class Session(SessionRedirectMixin):
+ 
+         p = PreparedRequest()
+         p.prepare(
+-            method=request.method.upper(),
++            method=str(request.method).upper(),
+             url=request.url,
+             files=request.files,
+             data=request.data,
+@@ -311,7 +311,7 @@ class Session(SessionRedirectMixin):
+         """
+         # Create the Request.
+         req = Request(
+-            method = method.upper(),
++            method = str(method).upper(),
+             url = url,
+             headers = headers,
+             files = files,
+diff --git a/sitecustomize.py b/sitecustomize.py
+new file mode 100644
+index 00000000..37e47e80
+--- /dev/null
++++ b/sitecustomize.py
+@@ -0,0 +1,20 @@
++# Py2 compatibility patch: normalize method to ASCII bytes before requests processes it.
++import sys
++
++try:
++    unicode  # type: ignore
++except NameError:
++    unicode = str  # type: ignore
++
++try:
++    import requests.api as api
++    _old_request = api.request
++
++    def _new_request(method=None, url=None, **kwargs):
++        if isinstance(method, unicode):
++            method = str(method)
++        return _old_request(method=method, url=url, **kwargs)
++
++    api.request = _new_request
++except Exception:
++    pass

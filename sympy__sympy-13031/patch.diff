@@ -1,0 +1,16 @@
+diff --git a/sympy/matrices/common.py b/sympy/matrices/common.py
+index 7ef51bc847..ae1f3abcd9 100644
+--- a/sympy/matrices/common.py
++++ b/sympy/matrices/common.py
+@@ -376,7 +376,10 @@ def hstack(cls, *args):
+         """
+         if len(args) == 0:
+             return cls._new()
+-
++        # If all inputs have zero rows, horizontally stack by creating 0 x (sum of cols)
++        if all(getattr(a, "rows", None) == 0 for a in args):
++            total_cols = sum(a.cols for a in args)
++            return cls._new(0, total_cols, [])
+         kls = type(args[0])
+         return reduce(kls.row_join, args)
+ 

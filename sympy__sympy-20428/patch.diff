@@ -1,0 +1,13 @@
+diff --git a/sympy/polys/polyclasses.py b/sympy/polys/polyclasses.py
+index 238a0f0b25..0b2cc0a89c 100644
+--- a/sympy/polys/polyclasses.py
++++ b/sympy/polys/polyclasses.py
+@@ -159,6 +159,8 @@ def __init__(self, rep, dom, lev=None, ring=None):
+         self.lev = lev
+         self.dom = dom
+         self.ring = ring
++        if dmp_zero_p(self.rep, self.lev):
++            self.rep = []
+ 
+     def __repr__(f):
+         return "%s(%s, %s, %s)" % (f.__class__.__name__, f.rep, f.dom, f.ring)

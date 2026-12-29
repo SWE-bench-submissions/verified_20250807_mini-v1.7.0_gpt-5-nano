@@ -1,0 +1,39 @@
+diff --git a/astropy/utils/misc.py b/astropy/utils/misc.py
+index de3fb01d18..5f35a7a016 100644
+--- a/astropy/utils/misc.py
++++ b/astropy/utils/misc.py
+@@ -526,20 +526,29 @@ class InheritDocstrings(type):
+                 (key.startswith('__') and key.endswith('__')
+                  and len(key) > 4) or
+                 not key.startswith('_'))
+-
+         for key, val in dct.items():
+-            if (inspect.isfunction(val) and
++            if ((inspect.isfunction(val) or isinstance(val, property)) and
+                 is_public_member(key) and
+-                val.__doc__ is None):
++                getattr(val, '__doc__', None) is None):
+                 for base in cls.__mro__[1:]:
+                     super_method = getattr(base, key, None)
+                     if super_method is not None:
+-                        val.__doc__ = super_method.__doc__
++                        doc_to_inherit = None
++                        if inspect.isfunction(super_method):
++                            doc_to_inherit = super_method.__doc__
++                        elif isinstance(super_method, property):
++                            doc_to_inherit = getattr(super_method.fget, '__doc__', None) if super_method.fget else None
++                        else:
++                            doc_to_inherit = getattr(super_method, '__doc__', None)
++                        if doc_to_inherit is not None:
++                            if isinstance(val, property) and getattr(val, 'fget', None) is not None:
++                                val.fget.__doc__ = doc_to_inherit
++                            else:
++                                val.__doc__ = doc_to_inherit
+                         break
+ 
+         super().__init__(name, bases, dct)
+ 
+-
+ class OrderedDescriptor(metaclass=abc.ABCMeta):
+     """
+     Base class for descriptors whose order in the class body should be

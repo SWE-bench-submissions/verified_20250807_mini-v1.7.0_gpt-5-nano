@@ -1,0 +1,59 @@
+diff --git a/sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py b/sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py
+index ad6a5a8ca..4c69b89a8 100644
+--- a/sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py
++++ b/sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py
+@@ -5,6 +5,14 @@ from abc import ABC, abstractmethod
+ from functools import partial
+ 
+ import numpy as np
++
++def _maybe_decode_labels(estimator, y):
++    if isinstance(y, np.ndarray) and hasattr(estimator, 'classes_'):
++        try:
++            return estimator.classes_[y.astype(int)]
++        except Exception:
++            return y
++    return y
+ from timeit import default_timer as time
+ from ...base import (BaseEstimator, RegressorMixin, ClassifierMixin,
+                      is_classifier)
+@@ -426,13 +434,17 @@ class BaseHistGradientBoosting(BaseEstimator, ABC):
+ 
+         Scores are computed on validation data or on training data.
+         """
++        if hasattr(self, 'classes_') and isinstance(y_small_train, np.ndarray):
++            y_small_train = self.classes_[y_small_train.astype(int)]
+         self.train_score_.append(
+-            self.scorer_(self, X_binned_small_train, y_small_train)
++            self.scorer_(self, X_binned_small_train, _maybe_decode_labels(self, y_small_train))
+         )
+ 
+         if self._use_validation_data:
++            if hasattr(self, 'classes_') and isinstance(y_val, np.ndarray):
++                y_val = self.classes_[y_val.astype(int)]
+             self.validation_score_.append(
+-                self.scorer_(self, X_binned_val, y_val)
++                self.scorer_(self, X_binned_val, _maybe_decode_labels(self, y_val))
+             )
+             return self._should_stop(self.validation_score_)
+         else:
+@@ -448,13 +460,17 @@ class BaseHistGradientBoosting(BaseEstimator, ABC):
+         Scores are computed on validation data or on training data.
+         """
+ 
++        if hasattr(self, 'classes_') and isinstance(y_small_train, np.ndarray):
++            y_small_train = self.classes_[y_small_train.astype(int)]
+         self.train_score_.append(
+-            -self.loss_(y_train, raw_predictions)
++            -self.loss_(_maybe_decode_labels(self, y_train), raw_predictions)
+         )
+ 
+         if self._use_validation_data:
++            if hasattr(self, 'classes_') and isinstance(y_val, np.ndarray):
++                y_val = self.classes_[y_val.astype(int)]
+             self.validation_score_.append(
+-                -self.loss_(y_val, raw_predictions_val)
++                -self.loss_(_maybe_decode_labels(self, y_val), raw_predictions_val)
+             )
+             return self._should_stop(self.validation_score_)
+         else:

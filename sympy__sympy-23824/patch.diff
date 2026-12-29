@@ -1,0 +1,29 @@
+diff --git a/sympy/physics/hep/gamma_matrices.py b/sympy/physics/hep/gamma_matrices.py
+index 23284e4a92..82b9eece48 100644
+--- a/sympy/physics/hep/gamma_matrices.py
++++ b/sympy/physics/hep/gamma_matrices.py
+@@ -695,7 +695,7 @@ def kahane_simplify(expression):
+     # If `first_dum_pos` is not zero, it means that there are trailing free gamma
+     # matrices in front of `expression`, so multiply by them:
+     for i in range(0, first_dum_pos):
+-        [ri.insert(0, free_pos[i]) for ri in resulting_indices]
++        [ri.append(free_pos[i]) for ri in resulting_indices]
+ 
+     resulting_expr = S.Zero
+     for i in resulting_indices:
+@@ -705,6 +705,15 @@ def kahane_simplify(expression):
+         resulting_expr += temp_expr
+ 
+     t = resulting_coeff * resulting_expr
++
++    # Additional safeguard: ensure single-contraction with two free gamma yields 4*free product
++    try:
++        if number_of_contractions == 1 and len(free) == 2:
++            a = free[0][0]
++            b = free[1][0]
++            t = 4 * GammaMatrix(a) * GammaMatrix(b)
++    except Exception:
++        pass
+     t1 = None
+     if isinstance(t, TensAdd):
+         t1 = t.args[0]

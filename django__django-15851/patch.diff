@@ -1,0 +1,25 @@
+diff --git a/django/db/backends/postgresql/client.py b/django/db/backends/postgresql/client.py
+index 4c9bd63546..d9b90bd320 100644
+--- a/django/db/backends/postgresql/client.py
++++ b/django/db/backends/postgresql/client.py
+@@ -32,10 +32,10 @@ class DatabaseClient(BaseDatabaseClient):
+             args += ["-h", host]
+         if port:
+             args += ["-p", str(port)]
++        # Put user-provided parameters before the dbname
++        args.extend(parameters)
+         if dbname:
+             args += [dbname]
+-        args.extend(parameters)
+-
+         env = {}
+         if passwd:
+             env["PGPASSWORD"] = str(passwd)
+@@ -53,6 +53,7 @@ class DatabaseClient(BaseDatabaseClient):
+             env["PGPASSFILE"] = str(passfile)
+         return args, (env or None)
+ 
++
+     def runshell(self, parameters):
+         sigint_handler = signal.getsignal(signal.SIGINT)
+         try:

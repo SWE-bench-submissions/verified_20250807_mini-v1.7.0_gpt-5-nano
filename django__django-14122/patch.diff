@@ -1,0 +1,34 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 850734709d..17b443035f 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -136,6 +136,29 @@ class SQLCompiler:
+         result = []
+         seen = set()
+         expressions = self.collapse_group_by(expressions, having_group_by)
++        # Remove ordering fields from GROUP BY based on Meta.ordering
++        try:
++            meta = self.query.get_meta()
++            ordering = getattr(meta, 'ordering', None) or []
++            ord_names = set()
++            for o in ordering:
++                if isinstance(o, str):
++                    ord_names.add(o.lstrip('-').split('.')[-1])
++            if ord_names:
++                new_exprs = []
++                for e in expressions:
++                    se = str(e)
++                    drop = False
++                    for name in ord_names:
++                        if ('.%s' % name) in se or ('"%s"' % name) in se:
++                            drop = True
++                            break
++                    if not drop:
++                        new_exprs.append(e)
++                expressions = new_exprs
++        except Exception:
++            pass
++
+ 
+         for expr in expressions:
+             sql, params = self.compile(expr)

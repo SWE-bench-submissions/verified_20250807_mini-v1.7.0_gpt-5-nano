@@ -1,0 +1,14 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 3ce711f3f1..9be5266571 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1712,6 +1712,9 @@ class Model(metaclass=ModelBase):
+                     if fld.is_relation:
+                         _cls = fld.get_path_info()[-1].to_opts.model
+                 except (FieldDoesNotExist, AttributeError):
++                    # Allow looking up the PK of a related field, e.g. option__pk
++                    if part == 'pk' and fld is not None and getattr(fld, 'is_relation', False):
++                        continue
+                     if fld is None or fld.get_transform(part) is None:
+                         errors.append(
+                             checks.Error(

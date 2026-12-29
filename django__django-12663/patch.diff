@@ -1,0 +1,13 @@
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index d32c891284..0105bb4447 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -21,7 +21,7 @@ class Lookup:
+ 
+     def __init__(self, lhs, rhs):
+         self.lhs, self.rhs = lhs, rhs
+-        self.rhs = self.get_prep_lookup()
++        self.rhs = rhs
+         if hasattr(self.lhs, 'get_bilateral_transforms'):
+             bilateral_transforms = self.lhs.get_bilateral_transforms()
+         else:

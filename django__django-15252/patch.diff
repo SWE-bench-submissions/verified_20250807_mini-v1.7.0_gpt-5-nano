@@ -1,0 +1,58 @@
+diff --git a/django/db/migrations/recorder.py b/django/db/migrations/recorder.py
+index 1a37c6b7d0..27f9b1d681 100644
+--- a/django/db/migrations/recorder.py
++++ b/django/db/migrations/recorder.py
+@@ -50,6 +50,26 @@ class MigrationRecorder:
+     def migration_qs(self):
+         return self.Migration.objects.using(self.connection.alias)
+ 
++    def _is_migrate_allowed(self):
++        """Return True if migrations are allowed on this database via routers."""
++        try:
++            from django.db import routers as routers_module
++            if hasattr(routers_module, 'allow_migrate'):
++                # Try modern signature: (db, app_label, model=None, **hints)
++                try:
++                    allowed = routers_module.allow_migrate(self.connection.alias, 'migrations', model=self.Migration)
++                except TypeError:
++                    # Fallback to older signature without the model kwarg
++                    allowed = routers_module.allow_migrate(self.connection.alias, 'migrations', self.Migration)
++                except Exception:
++                    allowed = True
++                return bool(allowed)
++        except Exception:
++            pass
++        # If router API isn't available or fails, default to allowing migrations
++        return True
++
++
+     def has_table(self):
+         """Return True if the django_migrations table exists."""
+         with self.connection.cursor() as cursor:
+@@ -58,8 +78,8 @@ class MigrationRecorder:
+ 
+     def ensure_schema(self):
+         """Ensure the table exists and has the correct schema."""
+-        # If the table's there, that's fine - we've never changed its schema
+-        # in the codebase.
++        if not self._is_migrate_allowed():
++            return
+         if self.has_table():
+             return
+         # Make the table
+@@ -83,11 +103,15 @@ class MigrationRecorder:
+ 
+     def record_applied(self, app, name):
+         """Record that a migration was applied."""
++        if not self._is_migrate_allowed():
++            return
+         self.ensure_schema()
+         self.migration_qs.create(app=app, name=name)
+ 
+     def record_unapplied(self, app, name):
+         """Record that a migration was unapplied."""
++        if not self._is_migrate_allowed():
++            return
+         self.ensure_schema()
+         self.migration_qs.filter(app=app, name=name).delete()
+ 

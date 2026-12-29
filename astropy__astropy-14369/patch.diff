@@ -1,0 +1,73 @@
+diff --git a/astropy/io/ascii/cds.py b/astropy/io/ascii/cds.py
+index 7a83fc39be..a674cce551 100644
+--- a/astropy/io/ascii/cds.py
++++ b/astropy/io/ascii/cds.py
+@@ -131,8 +131,16 @@ class CdsHeader(core.BaseHeader):
+                     col.unit = None  # "---" is the marker for no unit in CDS/MRT table
+                 else:
+                     col.unit = Unit(unit, format="cds", parse_strict="warn")
+-                col.description = (match.group("descr") or "").strip()
++                descr = (match.group("descr") or "").strip()
++                try:
++                    col.description = descr
++                except Exception:
++                    if hasattr(col, "meta"):
++                        col.meta = getattr(col, "meta", {})
++                        col.meta["description"] = descr
+                 col.raw_type = match.group("format")
++
++
+                 col.type = self.get_col_type(col)
+ 
+                 match = re.match(
+diff --git a/pyproject.toml b/pyproject.toml
+index 5b691556b8..f24abc3b05 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools",
++requires = ["setuptools==68.0.0",
+             "setuptools_scm>=6.2",
+             "wheel",
+             "cython==0.29.30",
+diff --git a/tab.txt b/tab.txt
+new file mode 100644
+index 0000000000..ed6dc5f307
+--- /dev/null
++++ b/tab.txt
+@@ -0,0 +1,14 @@
++Title:
++Authors:
++Table:
++================================================================================
++Byte-by-byte Description of file: tab.txt
++--------------------------------------------------------------------------------
++   Bytes Format Units          	 Label      Explanations
++--------------------------------------------------------------------------------
++   1- 10 A10    ---            		ID         ID
++  12- 21 F10.5  10+3J/m/s/kpc2    	SBCONT     Cont surface brightness
++  23- 32 F10.5  10-7J/s/kpc2 		SBLINE     Line surface brightness
++--------------------------------------------------------------------------------
++ID0001     70.99200   38.51040      
++ID0001     13.05120   28.19240      
+diff --git a/tab_min.txt b/tab_min.txt
+new file mode 100644
+index 0000000000..50f6a5f00f
+--- /dev/null
++++ b/tab_min.txt
+@@ -0,0 +1,14 @@
++Title:
++Authors:
++Table:
++================================================================================
++Byte-by-byte Description of file: tab_min.txt
++--------------------------------------------------------------------------------
++   Bytes Format Units          	 Label      Explanations
++--------------------------------------------------------------------------------
++   1- 10 A10    ---            		ID         ID
++  12- 21 F10.5  10+3J/m/s/kpc2     SBCONT     Cont surface brightness
++  23- 32 F10.5  10-7J/s/kpc2 	 SBLINE     Line surface brightness
++--------------------------------------------------------------------------------
++ID0001     70.99200   38.51040      
++ID0001     13.05120   28.19240      

@@ -1,0 +1,16 @@
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 5dcf923c12..7ad4b64cdf 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -1172,6 +1172,11 @@ class ModelChoiceIteratorValue:
+         return self.value == other
+ 
+ 
++    def __hash__(self):
++        try:
++            return hash(self.value)
++        except TypeError:
++            return id(self)
+ class ModelChoiceIterator:
+     def __init__(self, field):
+         self.field = field

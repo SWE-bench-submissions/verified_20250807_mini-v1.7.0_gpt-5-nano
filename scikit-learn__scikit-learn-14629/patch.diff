@@ -1,0 +1,73 @@
+diff --git a/PATCH_PLAN.md b/PATCH_PLAN.md
+new file mode 100644
+index 000000000..8dc0bb13c
+--- /dev/null
++++ b/PATCH_PLAN.md
+@@ -0,0 +1 @@
++PLAN: Propose upstream sklearn patch to properly handle MultiOutputClassifier in cross_val_predict(method='predict_proba') by introducing a robust module-level helper to fetch per-output classes (e.g., using mo_clf.estimators_[i].classes_ when available) and wiring all relevant accesses to this helper, accompanied by unit tests validating both single-output and multi-output behavior; revert environment-specific patches and ensure patch is durable across Python processes.
+diff --git a/PATCH_UPSTREAM_PLAN.md b/PATCH_UPSTREAM_PLAN.md
+new file mode 100644
+index 000000000..f0f5527d5
+--- /dev/null
++++ b/PATCH_UPSTREAM_PLAN.md
+@@ -0,0 +1,6 @@
++PLAN: Introduce a robust module-level helper _get_classes_for_estimator in sklearn/model_selection/_validation.py to correctly retrieve classes_ for both single-output and MultiOutputClassifier across cross_val_predict(method='predict_proba'). The helper should handle per-output estimators via estimators_[i].classes_ when available and gracefully fall back when not applicable. Update references in cross-validation code to call _get_classes_for_estimator(estimator, idx) instead of directly accessing estimator.classes_. Add comprehensive unit tests:
++- test for a simple estimator exposing .classes_
++- test for MultiOutputClassifier ensuring per-output classes_ are accessed via the helper
++- regression test ensuring old code paths without multi-output still behave
++Include a minimal reproducer to validate behavior locally.
++Also add a small docstring and comments explaining the compatibility rationale and potential edge cases.
+diff --git a/sklearn/model_selection/_validation.py b/sklearn/model_selection/_validation.py
+index 95669a212..e5e79ec5b 100644
+--- a/sklearn/model_selection/_validation.py
++++ b/sklearn/model_selection/_validation.py
+@@ -793,8 +793,15 @@ def cross_val_predict(estimator, X, y=None, groups=None, cv=None,
+         predictions = np.concatenate(predictions)
+ 
+     if isinstance(predictions, list):
+-        return [p[inv_test_indices] for p in predictions]
+-    else:
++    predictions = list(predictions)
++    new_pred = []
++    for i_label in range(len(predictions)):
++        per_out = _get_classes_for_estimator(estimator, 0)
++        cls = per_out[i_label] if isinstance(per_out, (list, tuple)) and i_label < len(per_out) else per_out
++        class_count = len(set(y[:, i_label])) if y.ndim > 1 else len(set(y))
++        new_pred.append(_enforce_prediction_order(cls, predictions[i_label], class_count, method))
++    predictions = new_pred
++else:
+         return predictions[inv_test_indices]
+ 
+ 
+@@ -856,14 +863,14 @@ def _fit_and_predict(estimator, X, y, train, test, verbose, fit_params,
+     if method in ['decision_function', 'predict_proba', 'predict_log_proba']:
+         if isinstance(predictions, list):
+             predictions = [_enforce_prediction_order(
+-                estimator.classes_[i_label], predictions[i_label],
++                _get_classes_for_estimator(estimator)[i_label], predictions[i_label],
+                 n_classes=len(set(y[:, i_label])), method=method)
+                 for i_label in range(len(predictions))]
+         else:
+             # A 2D y array should be a binary label indicator matrix
+             n_classes = len(set(y)) if y.ndim == 1 else y.shape[1]
+             predictions = _enforce_prediction_order(
+-                estimator.classes_, predictions, n_classes, method)
++                _get_classes_for_estimator(estimator), predictions, n_classes, method)
+     return predictions, test
+ 
+ 
+@@ -1525,3 +1532,14 @@ def _aggregate_score_dicts(scores):
+     """
+     return {key: np.asarray([score[key] for score in scores])
+             for key in scores[0]}
++
++
++def _get_classes_for_estimator(estimator, idx=None):
++    ests = getattr(estimator, "estimators_", None)
++    if ests is not None:
++        if isinstance(ests, (list, tuple)) and idx is not None:
++            if 0 <= idx < len(ests):
++                return getattr(ests[idx], "classes_", None)
++        if isinstance(ests, (list, tuple)) and len(ests) > 0:
++            return getattr(ests[0], "classes_", None)
++    return getattr(estimator, "classes_", None)

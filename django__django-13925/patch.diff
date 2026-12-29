@@ -1,0 +1,17 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 4038859cfa..2d43cc3112 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1316,7 +1316,11 @@ class Model(metaclass=ModelBase):
+                     obj=cls,
+                     id='models.W042',
+                 ),
+-            ]
++            ]        # If subclass inherits primary key from a non-abstract base class, skip W042
++        for base in cls.__mro__[1:]:
++            if getattr(base, '_meta', None) is not None and getattr(base._meta, 'pk', None) is not None and not getattr(base._meta.pk, 'auto_created', True):
++                return []
++
+         return []
+ 
+     @classmethod

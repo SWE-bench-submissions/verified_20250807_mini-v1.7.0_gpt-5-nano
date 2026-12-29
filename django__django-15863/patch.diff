@@ -1,0 +1,35 @@
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+index 7a5b28d159..9984593a07 100644
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -152,7 +152,17 @@ def floatformat(text, arg=-1):
+             arg = arg[:-1] or -1
+     try:
+         input_val = repr(text)
+-        d = Decimal(input_val)
++        if isinstance(text, Decimal):
++            d = text
++        else:
++            d = Decimal(input_val)
++        if isinstance(text, Decimal):
++            d = text
++        else:
++            d = Decimal(input_val)
++        if isinstance(text, Decimal) and (d.is_infinite() or d.is_nan()):
++            return str(d)
++
+     except InvalidOperation:
+         try:
+             d = Decimal(str(float(text)))
+@@ -196,6 +206,11 @@ def floatformat(text, arg=-1):
+     if sign and rounded_d:
+         digits.append("-")
+     number = "".join(reversed(digits))
++    # Preserve sign for negative zero inputs when using Decimal
++    if isinstance(text, Decimal) and text.as_tuple().sign == 1:
++        if not number.startswith('-'):
++            number = '-' + number
++
+     return mark_safe(
+         formats.number_format(
+             number,

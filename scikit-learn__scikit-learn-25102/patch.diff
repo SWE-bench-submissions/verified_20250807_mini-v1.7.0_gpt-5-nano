@@ -1,0 +1,77 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 335773c6a..85a8a7273 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -12,11 +12,12 @@ def _wrap_in_pandas_container(
+     *,
+     columns,
+     index=None,
++    dtypes=None,
+ ):
+     """Create a Pandas DataFrame.
+ 
+     If `data_to_wrap` is a DataFrame, then the `columns` and `index` will be changed
+-    inplace. If `data_to_wrap` is a ndarray, then a new DataFrame is created with
++    inplace. If `data_to_wrap` is ndarray, then a new DataFrame is created with
+     `columns` and `index`.
+ 
+     Parameters
+@@ -36,6 +37,10 @@ def _wrap_in_pandas_container(
+     index : array-like, default=None
+         Index for data.
+ 
++    dtypes : dict or Series, default=None
++        Optional mapping of column names to dtypes to cast the resulting
++        DataFrame to. If provided, `DataFrame.astype` is used to cast.
++
+     Returns
+     -------
+     dataframe : DataFrame
+@@ -57,9 +62,17 @@ def _wrap_in_pandas_container(
+             data_to_wrap.columns = columns
+         if index is not None:
+             data_to_wrap.index = index
+-        return data_to_wrap
++        df = data_to_wrap
++    else:
++        df = pd.DataFrame(data_to_wrap, index=index, columns=columns)
++
++    # Cast dtypes if requested, but only for columns present in the output
++    if dtypes is not None and isinstance(dtypes, dict):
++        dtypes_filtered = {k: v for k, v in dtypes.items() if k in df.columns}
++        if dtypes_filtered:
++            df = df.astype(dtypes_filtered, copy=False)
+ 
+-    return pd.DataFrame(data_to_wrap, index=index, columns=columns)
++    return df
+ 
+ 
+ def _get_output_config(method, estimator=None):
+@@ -127,10 +140,26 @@ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+         return data_to_wrap
+ 
+     # dense_config == "pandas"
++        # Build a dtypes mapping from original_input if available, filtered by output columns
++    dtypes_to_preserve = None
++    orig_dtypes = getattr(original_input, 'dtypes', None)
++    if orig_dtypes is not None:
++        try:
++            dtypes_to_preserve = dict(orig_dtypes)
++        except Exception:
++            dtypes_to_preserve = None
++    columns_out = estimator.get_feature_names_out
++    cols = columns_out() if callable(columns_out) else columns_out
++    if isinstance(dtypes_to_preserve, dict) and cols is not None:
++        try:
++            dtypes_to_preserve = {k: v for k, v in dtypes_to_preserve.items() if k in cols}
++        except Exception:
++            dtypes_to_preserve = None
+     return _wrap_in_pandas_container(
+         data_to_wrap=data_to_wrap,
+-        index=getattr(original_input, "index", None),
++        index=getattr(original_input, 'index', None),
+         columns=estimator.get_feature_names_out,
++        dtypes=dtypes_to_preserve,
+     )
+ 
+ 

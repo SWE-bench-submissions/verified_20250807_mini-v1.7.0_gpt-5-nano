@@ -1,0 +1,103 @@
+diff --git a/setup.py b/setup.py
+index 2538952e3..94e1d8b32 100644
+--- a/setup.py
++++ b/setup.py
+@@ -15,22 +15,22 @@ if sys.version_info < (3, 6):
+     sys.exit(1)
+ 
+ install_requires = [
+-    'sphinxcontrib-applehelp',
+-    'sphinxcontrib-devhelp',
++    'sphinxcontrib-applehelp<=1.0.7',
++    'sphinxcontrib-devhelp<=1.0.5',
+     'sphinxcontrib-jsmath',
+-    'sphinxcontrib-htmlhelp',
+-    'sphinxcontrib-serializinghtml',
+-    'sphinxcontrib-qthelp',
+-    'Jinja2>=2.3',
++    'sphinxcontrib-htmlhelp<=2.0.4',
++    'sphinxcontrib-serializinghtml<=1.1.9',
++    'sphinxcontrib-qthelp<=1.0.6',
++    'Jinja2<3.0',
+     'Pygments>=2.0',
+     'docutils>=0.14,<0.18',
+     'snowballstemmer>=1.1',
+     'babel>=1.3',
+-    'alabaster>=0.7,<0.8',
++    'alabaster>=0.7,<0.7.12',
+     'imagesize',
+     'requests>=2.5.0',
+     'setuptools',
+-    'packaging',
++    'packaging', 'markupsafe<=2.0.1',
+ ]
+ 
+ extras_require = {
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index a415a7074..16e583962 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -740,7 +740,11 @@ def stringify_signature(sig: inspect.Signature, show_annotation: bool = True,
+                 arg.write(' = ')
+             else:
+                 arg.write('=')
+-            arg.write(object_description(param.default))
++            default = param.default
++            if isinstance(default, enum.Enum):
++                arg.write(f"{default.__class__.__name__}.{default.name}")
++            else:
++                arg.write(object_description(default))
+ 
+         args.append(arg.getvalue())
+         last_kind = param.kind
+@@ -754,9 +758,13 @@ def stringify_signature(sig: inspect.Signature, show_annotation: bool = True,
+             show_return_annotation is False):
+         return '(%s)' % ', '.join(args)
+     else:
+-        annotation = stringify_annotation(sig.return_annotation)
+-        return '(%s) -> %s' % (', '.join(args), annotation)
++        ret_ann = sig.return_annotation
++        if isinstance(ret_ann, type) and issubclass(ret_ann, enum.Enum):
++            annotation = f"{ret_ann.__module__}.{ret_ann.__name__}"
++        else:
++            annotation = stringify_annotation(ret_ann)
+ 
++        return '(%s) -> %s' % (', '.join(args), annotation)
+ 
+ def signature_from_str(signature: str) -> inspect.Signature:
+     """Create a Signature object from string."""
+diff --git a/sphinx/util/typing.py b/sphinx/util/typing.py
+index af6edcae0..96c785b42 100644
+--- a/sphinx/util/typing.py
++++ b/sphinx/util/typing.py
+@@ -18,6 +18,7 @@ from docutils import nodes
+ from docutils.parsers.rst.states import Inliner
+ 
+ from sphinx.deprecation import RemovedInSphinx60Warning, deprecated_alias
++import enum
+ 
+ if sys.version_info > (3, 7):
+     from typing import ForwardRef
+@@ -282,6 +283,9 @@ def _restify_py36(cls: Optional[Type]) -> str:
+ 
+ 
+ def stringify(annotation: Any) -> str:
++    if isinstance(annotation, type) and issubclass(annotation, enum.Enum):
++        mod = getattr(annotation, '__module__', '')
++        return f"{mod}.{annotation.__name__}"
+     """Stringify type annotation object."""
+     from sphinx.util import inspect  # lazy loading
+ 
+diff --git a/tox.ini b/tox.ini
+index a363e187f..3b8bc12d0 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -27,7 +27,7 @@ setenv =
+     PYTHONWARNINGS = all,ignore::ImportWarning:importlib._bootstrap_external,ignore::DeprecationWarning:site,ignore::DeprecationWarning:distutils,ignore::DeprecationWarning:pip._vendor.packaging.version
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -m pytest --durations 25 {posargs}
++    python -X dev -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:flake8]
+ basepython = python3

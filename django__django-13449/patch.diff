@@ -1,0 +1,20 @@
+diff --git a/django/db/models/functions/window.py b/django/db/models/functions/window.py
+index 84b2b24ffa..ec948b892a 100644
+--- a/django/db/models/functions/window.py
++++ b/django/db/models/functions/window.py
+@@ -46,7 +46,14 @@ class LagLeadFunction(Func):
+ 
+     def _resolve_output_field(self):
+         sources = self.get_source_expressions()
+-        return sources[0].output_field
++        out = sources[0].output_field
++        try:
++            if getattr(out, 'get_internal_type', None) is not None and out.get_internal_type() == 'DecimalField':
++                from django.db.models import FloatField
++                return FloatField()
++        except Exception:
++            pass
++        return out
+ 
+ 
+ class Lag(LagLeadFunction):

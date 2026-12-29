@@ -1,0 +1,24 @@
+diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py
+index acee9887d2..bdeec80610 100644
+--- a/django/conf/global_settings.py
++++ b/django/conf/global_settings.py
+@@ -304,7 +304,7 @@ FILE_UPLOAD_TEMP_DIR = None
+ 
+ # The numeric mode to set newly-uploaded files to. The value should be a mode
+ # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.
+-FILE_UPLOAD_PERMISSIONS = None
++FILE_UPLOAD_PERMISSIONS = 0o644
+ 
+ # The numeric mode to assign to newly-created directories, when uploading files.
+ # The value should be a mode as you'd pass to os.chmod;
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index 46e99af993..2236e8f956 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -3482,3 +3482,5 @@ URLs
+ * :setting:`APPEND_SLASH`
+ * :setting:`PREPEND_WWW`
+ * :setting:`ROOT_URLCONF`
++
++Note: The default file upload permissions (FILE_UPLOAD_PERMISSIONS) is 0o644. If you do not override this setting, uploaded files will be created with permissions 0644. Depending on the platform and umask, actual permissions may vary for temporary upload handling.
+\ No newline at end of file

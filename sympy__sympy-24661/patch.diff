@@ -1,0 +1,36 @@
+diff --git a/sympy/parsing/sympy_parser.py b/sympy/parsing/sympy_parser.py
+index 52711d1324..fc95d908e4 100644
+--- a/sympy/parsing/sympy_parser.py
++++ b/sympy/parsing/sympy_parser.py
+@@ -1134,6 +1134,31 @@ def flatten(self, args, func):
+                 result.append(arg)
+         return result
+ 
++
++
++    def visit_Compare(self, node):
++        import ast as _ast
++        if len(node.ops) != 1 or len(node.comparators) != 1:
++            return self.generic_visit(node)
++        left = self.visit(node.left)
++        right = self.visit(node.comparators[0])
++        op = node.ops[0]
++        if isinstance(op, _ast.Lt):
++            ctor = 'Lt'
++        elif isinstance(op, _ast.Gt):
++            ctor = 'Gt'
++        elif isinstance(op, _ast.LtE):
++            ctor = 'Le'
++        elif isinstance(op, _ast.GtE):
++            ctor = 'Ge'
++        elif isinstance(op, _ast.Eq):
++            ctor = 'Eq'
++        elif isinstance(op, _ast.NotEq):
++            ctor = 'Ne'
++        else:
++            return node
++        return _ast.fix_missing_locations(_ast.Call(func=_ast.Name(ctor, _ast.Load()), args=[left, right], keywords=[_ast.keyword(arg='evaluate', value=_ast.Constant(False))]))
++
+     def visit_BinOp(self, node):
+         if node.op.__class__ in self.operators:
+             sympy_class = self.operators[node.op.__class__]

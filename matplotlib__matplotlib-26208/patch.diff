@@ -1,0 +1,13 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 4d06707de8..5c260b5948 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -929,6 +929,8 @@ class Axes(_AxesBase):
+             line.set_label(f"_child{len(self._children)}")
+         self._children.append(line)
+         line._remove_method = self._children.remove
++        if getattr(self, '_twinned_axes', None) is not None and xy2 is not None:
++            datalim = [xy1]
+         self.update_datalim(datalim)
+ 
+         self._request_autoscale_view()

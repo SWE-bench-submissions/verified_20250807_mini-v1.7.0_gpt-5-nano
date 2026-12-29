@@ -1,0 +1,41 @@
+diff --git a/src/_pytest/mark/structures.py b/src/_pytest/mark/structures.py
+index 800a25c92..106829216 100644
+--- a/src/_pytest/mark/structures.py
++++ b/src/_pytest/mark/structures.py
+@@ -356,11 +356,31 @@ class MarkDecorator:
+ 
+ 
+ def get_unpacked_marks(obj: object) -> Iterable[Mark]:
+-    """Obtain the unpacked marks that are stored on an object."""
+-    mark_list = getattr(obj, "pytestmark", [])
+-    if not isinstance(mark_list, list):
+-        mark_list = [mark_list]
+-    return normalize_mark_list(mark_list)
++    """Obtain the unpacked marks that are stored on an object, merged across MRO for classes."""
++    if isinstance(obj, type):
++        merged = []
++        for cls in obj.__mro__:
++            marks = getattr(cls, "pytestmark", [])
++            if not isinstance(marks, list):
++                marks = [marks] if marks else []
++            merged.extend(marks)
++        normalized = list(normalize_mark_list(merged))
++        # Deduplicate by marker name, preserving first occurrence
++        seen = set()
++        result = []
++        for mark in normalized:
++            name = getattr(mark, "name", None)
++            if name is not None:
++                if name in seen:
++                    continue
++                seen.add(name)
++            result.append(mark)
++        return result
++    else:
++        mark_list = getattr(obj, "pytestmark", [])
++        if not isinstance(mark_list, list):
++            mark_list = [mark_list]
++        return normalize_mark_list(mark_list)
+ 
+ 
+ def normalize_mark_list(

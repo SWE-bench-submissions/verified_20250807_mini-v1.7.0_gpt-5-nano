@@ -1,0 +1,35 @@
+diff --git a/src/_pytest/compat.py b/src/_pytest/compat.py
+index d238061b4..2ea539ec3 100644
+--- a/src/_pytest/compat.py
++++ b/src/_pytest/compat.py
+@@ -67,12 +67,25 @@ def num_mock_patch_args(function):
+     mock_modules = [sys.modules.get("mock"), sys.modules.get("unittest.mock")]
+     if any(mock_modules):
+         sentinels = [m.DEFAULT for m in mock_modules if m is not None]
+-        return len(
+-            [p for p in patchings if not p.attribute_name and p.new in sentinels]
+-        )
++        count = 0
++        import numbers
++        for p in patchings:
++            if not p.attribute_name:
++                n = p.new
++                if hasattr(n, "shape") and hasattr(n, "dtype"):
++                    continue
++                # identity-based sentinel check first
++                if any(n is s for s in sentinels):
++                    count += 1
++                    continue
++                if isinstance(n, numbers.Number) or isinstance(n, (str, bytes)) or n is None:
++                    try:
++                        if n in sentinels:
++                            count += 1
++                    except Exception:
++                        pass
++        return count
+     return len(patchings)
+-
+-
+ def getfuncargnames(function, is_method=False, cls=None):
+     """Returns the names of a function's mandatory arguments.
+ 

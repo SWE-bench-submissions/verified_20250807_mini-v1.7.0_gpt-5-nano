@@ -1,0 +1,20 @@
+diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py
+index b8efb9f881..7c1fbc26dc 100644
+--- a/django/utils/autoreload.py
++++ b/django/utils/autoreload.py
+@@ -221,7 +221,14 @@ def get_child_arguments():
+     py_script = Path(sys.argv[0])
+ 
+     args = [sys.executable] + ['-W%s' % o for o in sys.warnoptions]
+-    if py_script == django_main_path:
++    # New: detect -m invocations via __main__.__spec__.parent
++    import __main__
++    spec = getattr(__main__, '__spec__', None)
++    parent = getattr(spec, 'parent', None)
++    if parent:
++        args += ['-m', parent]
++        args += sys.argv[1:]
++    elif py_script == django_main_path:
+         # The server was started with `python -m django runserver`.
+         args += ['-m', 'django']
+         args += sys.argv[1:]

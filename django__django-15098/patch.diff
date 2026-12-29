@@ -1,0 +1,21 @@
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 6ea18dd22f..91e1357471 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -321,9 +321,13 @@ class LocalePrefixPattern:
+             return '%s/' % language_code
+ 
+     def match(self, path):
+-        language_prefix = self.language_prefix
+-        if path.startswith(language_prefix):
+-            return path[len(language_prefix):], (), {}
++        # Accept any language code defined in settings.LANGUAGES (case-insensitive),
++        # so that language prefixes like en-latn-us or en-Latn-US are supported.
++        from django.conf import settings
++        for code, _ in settings.LANGUAGES:
++            tag = code + '/'
++            if path.startswith(tag) or path.lower().startswith(code.lower() + '/'):
++                return path[len(code) + 1:], (), {}
+         return None
+ 
+     def check(self):

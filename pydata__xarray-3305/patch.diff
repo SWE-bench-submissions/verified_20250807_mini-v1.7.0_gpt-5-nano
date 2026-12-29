@@ -1,0 +1,17 @@
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 807badde..76c600e6 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -2875,7 +2875,11 @@ class DataArray(AbstractArray, DataWithCoords):
+         ds = self._to_temp_dataset().quantile(
+             q, dim=dim, keep_attrs=keep_attrs, interpolation=interpolation
+         )
+-        return self._from_temp_dataset(ds)
++        out = self._from_temp_dataset(ds)
++        if keep_attrs:
++            out.attrs = self.attrs.copy() if getattr(self, "attrs", None) is not None else {}
++        return out
++
+ 
+     def rank(
+         self, dim: Hashable, pct: bool = False, keep_attrs: bool = None

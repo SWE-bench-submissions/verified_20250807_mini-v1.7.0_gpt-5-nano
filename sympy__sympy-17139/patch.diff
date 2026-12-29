@@ -1,0 +1,117 @@
+diff --git a/sympy/simplify/fu.py b/sympy/simplify/fu.py
+index ad1130ef96..ef80d5805a 100644
+--- a/sympy/simplify/fu.py
++++ b/sympy/simplify/fu.py
+@@ -493,35 +493,46 @@ def _TR56(rv, f, g, h, max, pow):
+     (1 - cos(x)**2)**4
+     """
+ 
++
++
++
++
++
+     def _f(rv):
+-        # I'm not sure if this transformation should target all even powers
+-        # or only those expressible as powers of 2. Also, should it only
+-        # make the changes in powers that appear in sums -- making an isolated
+-        # change is not going to allow a simplification as far as I can tell.
+-        if not (rv.is_Pow and rv.base.func == f):
+-            return rv
++            # conservative transformation guarded
++            if not (rv.is_Pow and rv.base.func == f):
++                return rv
+ 
+-        if (rv.exp < 0) == True:
+-            return rv
+-        if (rv.exp > max) == True:
+-            return rv
+-        if rv.exp == 2:
+-            return h(g(rv.base.args[0])**2)
+-        else:
+-            if rv.exp == 4:
+-                e = 2
+-            elif not pow:
+-                if rv.exp % 2:
+-                    return rv
+-                e = rv.exp//2
++            try:
++                _is_neg = (rv.exp < 0)
++            except TypeError:
++                _is_neg = False
++            if _is_neg:
++                return rv
++
++            if (rv.exp > max) == True:
++                return rv
++            if rv.exp == 2:
++                return h(g(rv.base.args[0])**2)
+             else:
+-                p = perfect_power(rv.exp)
+-                if not p:
+-                    return rv
+-                e = rv.exp//2
++                if rv.exp == 4:
++                    e = 2
++                elif not pow:
++                    if rv.exp % 2:
++                        return rv
++                    e = rv.exp // 2
++                else:
++                    p = perfect_power(rv.exp)
++                    if not p:
++                        return rv
++                    e = rv.exp // 2
+             return h(g(rv.base.args[0])**2)**e
+ 
+-    return bottom_up(rv, _f)
++
++
++
++
++
+ 
+ 
+ def TR5(rv, max=4, pow=False):
+@@ -1634,6 +1645,8 @@ def f(rv):
+ 
+ 
+ def L(rv):
++    if rv is None:
++        return 0
+     """Return count of trigonometric functions in expression.
+ 
+     Examples
+diff --git a/sympy/simplify/trigsimp.py b/sympy/simplify/trigsimp.py
+index 7ca05f0304..72edbd0f0f 100644
+--- a/sympy/simplify/trigsimp.py
++++ b/sympy/simplify/trigsimp.py
+@@ -1126,7 +1126,7 @@ def _futrig(e, **kwargs):
+     else:
+         coeff = S.One
+ 
+-    Lops = lambda x: (L(x), x.count_ops(), _nodes(x), len(x.args), x.is_Add)
++    Lops = _safe_Lops
+     trigs = lambda x: x.has(TrigonometricFunction)
+ 
+     tree = [identity,
+@@ -1191,3 +1191,19 @@ def _eapply(func, e, cond=None):
+     return e.func(*[
+         _eapply(func, ei) if (cond is None or cond(ei)) else ei
+         for ei in e.args])
++
++
++
++def _safe_Lops(x):
++    if x is None:
++        return (0, 0, None, 0, False)
++    try:
++        cnt = x.count_ops()
++    except Exception:
++        cnt = 0
++    try:
++        return (L(x), cnt, _nodes(x), len(x.args), x.is_Add)
++    except Exception:
++        return (0, 0, None, 0, False)
++Lops = _safe_Lops
++Lops = _safe_Lops

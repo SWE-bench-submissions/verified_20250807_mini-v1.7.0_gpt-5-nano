@@ -1,0 +1,100 @@
+diff --git a/sympy/concrete/products.py b/sympy/concrete/products.py
+index 66aafde2d6..83e9ba15bf 100644
+--- a/sympy/concrete/products.py
++++ b/sympy/concrete/products.py
+@@ -274,21 +274,86 @@ def _eval_product(self, term, limits):
+ 
+             return poly.LC()**(n - a + 1) * A * B
+ 
++
+         elif term.is_Add:
++
++
+             p, q = term.as_numer_denom()
+-            q = self._eval_product(q, (k, a, n))
+-            if q.is_Number:
+ 
+-                # There is expression, which couldn't change by
+-                # as_numer_denom(). E.g. n**(2/3) + 1 --> (n**(2/3) + 1, 1).
+-                # We have to catch this case.
++            # q-Pochhammer optimization for sums of the form C + s where s depends on k
++            if (k in q.free_symbols) and (k not in p.free_symbols) and a == 0:
++                if q.is_Pow and q.exp.is_negative and q.base.free_symbols == set():
++                    from sympy import q_pochhammer
++                    C = p
++                    base = q.base
++                    c = S.One / base
++                    L = n - a
++                    # Attempt to express the product in terms of q-Pochhammer
++                    return (C**L) * q_pochhammer(-S(1)/C, c, L)
++
++
++            q_eval = self._eval_product(q, (k, a, n))
++
++
++            if q_eval is None:
++
++
++                return None
++
++
++            if q_eval.is_Number:
++
++
++                # Safely attempt to distribute over the Add by evaluating each summand
++
++
++                try:
++
++
++                    terms = p.as_coeff_Add()
++
++
++                except Exception:
++
++
++                    terms = [p]
++
++
++                total = S.Zero
++
++
++                for t in terms:
++
++
++                    val = self._eval_product(t, (k, a, n))
++
++
++                    if val is None:
++
++
++                        return None
++
++
++                    total += val
++
++
++                return total
++
+ 
+-                p = sum([self._eval_product(i, (k, a, n)) for i in p.as_coeff_Add()])
+             else:
+-                p = self._eval_product(p, (k, a, n))
+-            return p / q
+ 
+-        elif term.is_Mul:
++
++                p_eval = self._eval_product(p, (k, a, n))
++
++
++                if p_eval is None:
++
++
++                    return None
++
++
++                return p_eval / q_eval
++
+             exclude, include = [], []
+ 
+             for t in term.args:

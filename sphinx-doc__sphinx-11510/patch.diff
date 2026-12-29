@@ -1,0 +1,38 @@
+diff --git a/sphinx/directives/other.py b/sphinx/directives/other.py
+index 19f7c0a8d..3d128637c 100644
+--- a/sphinx/directives/other.py
++++ b/sphinx/directives/other.py
+@@ -372,7 +372,19 @@ class Include(BaseInclude, SphinxDirective):
+         if self.arguments[0].startswith('<') and \
+            self.arguments[0].endswith('>'):
+             # docutils "standard" includes, do not do path processing
+-            return super().run()
++            # Pre-process included content via source-read to allow extensions to modify included sources
++        try:
++            import os
++            in_docname = self.env.path2doc(os.path.abspath(filename)) or filename
++            with open(filename, 'r', encoding=self.env.config.source_encoding) as f:
++                included_source = f.read()
++            src = [included_source]
++            if getattr(self, 'env', None) and getattr(self.env, 'app', None):
++                self.env.app.emit('source-read', in_docname, src)
++        except Exception:
++            pass
++
++        return super().run()
+         rel_filename, filename = self.env.relfn2path(self.arguments[0])
+         self.arguments[0] = filename
+         self.env.note_included(filename)
+diff --git a/tox.ini b/tox.ini
+index a3dc56211..c76147de3 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -24,7 +24,7 @@ setenv =
+     PYTHONWARNINGS = error
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -X warn_default_encoding -m pytest --durations 25 {posargs}
++    python -X dev -X warn_default_encoding -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:docs]
+ basepython = python3

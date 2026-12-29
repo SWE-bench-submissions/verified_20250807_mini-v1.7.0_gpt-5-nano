@@ -1,0 +1,34 @@
+diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py
+index 3f84250b64..6f9b3ad31d 100644
+--- a/lib/matplotlib/contour.py
++++ b/lib/matplotlib/contour.py
+@@ -977,6 +977,29 @@ class ContourSet(ContourLabeler, mcoll.Collection):
+                 self.axes.add_collection(col)
+         return self._old_style_split_collections
+ 
++
++    def set_paths(self, paths):
++        """Replace the internal Path objects for this ContourSet.
++        paths should be an iterable of Path objects, one per level.
++        """
++        self._paths = list(paths)
++        if self._paths:
++            pts = []
++            for pth in self._paths:
++                if hasattr(pth, 'vertices') and len(pth.vertices):
++                    pts.append(pth.vertices)
++            if pts:
++                import numpy as np
++                pts = np.concatenate(pts, axis=0)
++                self._mins = pts.min(axis=0)
++                self._maxs = pts.max(axis=0)
++                self.sticky_edges.x[:] = [self._mins[0], self._maxs[0]]
++                self.sticky_edges.y[:] = [self._mins[1], self._maxs[1]]
++                self.axes.update_datalim([self._mins, self._maxs])
++                self.axes.autoscale_view(tight=True)
++        self.changed()
++        self.stale = True
++
+     def get_transform(self):
+         """Return the `.Transform` instance used by this ContourSet."""
+         if self._transform is None:

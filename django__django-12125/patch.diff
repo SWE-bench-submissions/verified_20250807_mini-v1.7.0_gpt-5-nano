@@ -1,0 +1,49 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index aa21a151bc..4534fe178e 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -124,7 +124,7 @@ class Field(RegisterLookupMixin):
+     # Generic field type description, usually overridden by subclasses
+     def _description(self):
+         return _('Field of type: %(field_type)s') % {
+-            'field_type': self.__class__.__name__
++            'field_type': self.__class__.__qualname__
+         }
+     description = property(_description)
+ 
+@@ -368,7 +368,7 @@ class Field(RegisterLookupMixin):
+                     self.system_check_removed_details.get(
+                         'msg',
+                         '%s has been removed except for support in historical '
+-                        'migrations.' % self.__class__.__name__
++                        'migrations.' % self.__class__.__qualname__
+                     ),
+                     hint=self.system_check_removed_details.get('hint'),
+                     obj=self,
+@@ -380,7 +380,7 @@ class Field(RegisterLookupMixin):
+                 checks.Warning(
+                     self.system_check_deprecated_details.get(
+                         'msg',
+-                        '%s has been deprecated.' % self.__class__.__name__
++                        '%s has been deprecated.' % self.__class__.__qualname__
+                     ),
+                     hint=self.system_check_deprecated_details.get('hint'),
+                     obj=self,
+@@ -787,7 +787,7 @@ class Field(RegisterLookupMixin):
+         return attname, column
+ 
+     def get_internal_type(self):
+-        return self.__class__.__name__
++        return self.__class__.__qualname__
+ 
+     def pre_save(self, model_instance, add):
+         """Return field's value just before saving."""
+@@ -1720,7 +1720,7 @@ class IntegerField(Field):
+         if self.max_length is not None:
+             return [
+                 checks.Warning(
+-                    "'max_length' is ignored when used with %s." % self.__class__.__name__,
++                    "'max_length' is ignored when used with %s." % self.__class__.__qualname__,
+                     hint="Remove 'max_length' from field",
+                     obj=self,
+                     id='fields.W122',

@@ -1,0 +1,64 @@
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 10c7804d..e92550da 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -380,22 +380,56 @@ def coerce_pandas_values(objects: Iterable["CoercibleMapping"]) -> List["Dataset
+     List of Dataset or dictionary objects. Any inputs or values in the inputs
+     that were pandas objects have been converted into native xarray objects.
+     """
++    from collections.abc import Mapping
+     from .dataarray import DataArray
+     from .dataset import Dataset
+ 
+     out = []
+     for obj in objects:
+         if isinstance(obj, Dataset):
+-            variables: "DatasetLike" = obj
+-        else:
+-            variables = {}
++            # Already a Dataset; keep as is
++            out.append(obj)
++            continue
++
++        # Prepare a mapping to hold variables for this object
++        variables: "DatasetLike" = {}
++
++        # If it's a mapping (e.g., dict, pandas Series), iterate explicitly
++        if isinstance(obj, Mapping):
+             if isinstance(obj, PANDAS_TYPES):
+                 obj = dict(obj.iteritems())
+             for k, v in obj.items():
+                 if isinstance(v, PANDAS_TYPES):
+                     v = DataArray(v)
+                 variables[k] = v
++            out.append(variables)
++            continue
++
++        # If it's a DataArray, treat its name as the variable key
++        if isinstance(obj, DataArray):
++            name = getattr(obj, "name", None)
++            if name is None:
++                name = "__auto_name__"
++            variables[name] = obj
++            out.append(variables)
++            continue
++
++        # Fallback: if object has items(), try to use it
++        if hasattr(obj, "items"):
++            try:
++                for k, v in obj.items():
++                    if isinstance(v, PANDAS_TYPES):
++                        v = DataArray(v)
++                    variables[k] = v
++            except Exception:
++                pass
++            out.append(variables)
++            continue
++
++        # Last resort: wrap as a single variable with a generic key
++        variables["value"] = obj
+         out.append(variables)
++
+     return out
+ 
+ 

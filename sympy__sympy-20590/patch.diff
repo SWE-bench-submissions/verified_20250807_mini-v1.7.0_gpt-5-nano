@@ -1,0 +1,37 @@
+diff --git a/sympy/core/symbol.py b/sympy/core/symbol.py
+index 70e6953559..0c555534e5 100644
+--- a/sympy/core/symbol.py
++++ b/sympy/core/symbol.py
+@@ -200,7 +200,7 @@ class Symbol(AtomicExpr, Boolean):
+ 
+     is_comparable = False
+ 
+-    __slots__ = ('name',)
++    __slots__ = ('name', '__dict__')
+ 
+     is_Symbol = True
+     is_symbol = True
+diff --git a/sympy/physics/mechanics/system.py b/sympy/physics/mechanics/system.py
+index 4e11f54ee6..060e5d366c 100644
+--- a/sympy/physics/mechanics/system.py
++++ b/sympy/physics/mechanics/system.py
+@@ -6,6 +6,7 @@
+ 
+ 
+ class SymbolicSystem:
++    __slots__ = ('__dict__',)
+     """SymbolicSystem is a class that contains all the information about a
+     system in a symbolic format such as the equations of motions and the bodies
+     and loads in the system.
+diff --git a/sympy/polys/polyoptions.py b/sympy/polys/polyoptions.py
+index 2288ea6799..a53bb04345 100644
+--- a/sympy/polys/polyoptions.py
++++ b/sympy/polys/polyoptions.py
+@@ -708,6 +708,7 @@ def default(cls):
+ 
+ 
+ class Symbols(Flag, metaclass=OptionType):
++    __slots__ = ('__dict__',)
+     """``symbols`` flag to polynomial manipulation functions. """
+ 
+     option = 'symbols'

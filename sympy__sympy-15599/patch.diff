@@ -1,0 +1,13 @@
+diff --git a/sympy/core/mod.py b/sympy/core/mod.py
+index eae25630cc..5f1e4136fc 100644
+--- a/sympy/core/mod.py
++++ b/sympy/core/mod.py
+@@ -118,7 +118,7 @@ def doit(p, q):
+                 return cls(net, q)
+ 
+         elif isinstance(p, Mul):
+-            # separating into modulus and non modulus
++            # Simplify Mod(a*i, q) -> Mod(i, q) when a ≡ 1 (mod q)\n            try:\n                if p.is_Mul:\n                    coeff, rest = p.as_coeff_Mul()\n                    if rest.is_Symbol:\n                        mq = int(q)\n                        if mq != 0 and coeff % mq == 1:\n                            return cls(rest, q)\n            except Exception:\n                pass\n            # Simplify Mod(a*i, q) -> Mod(i, q) when a ≡ 1 (mod q)\n            try:\n                if p.is_Mul:\n                    coeff, rest = p.as_coeff_Mul()\n                    if rest.is_Symbol:\n                        mq = int(q)\n                        if mq != 0 and coeff % mq == 1:\n                            return cls(rest, q)\n            except Exception:\n                pass\n            # separating into modulus and non modulus
+             both_l = non_mod_l, mod_l = [], []
+             for arg in p.args:
+                 both_l[isinstance(arg, cls)].append(arg)

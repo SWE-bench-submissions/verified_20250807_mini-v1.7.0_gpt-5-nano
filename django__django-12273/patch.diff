@@ -1,0 +1,13 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 844c01e95e..a98d3e29e4 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -800,7 +800,7 @@ class Model(metaclass=ModelBase):
+ 
+     def _save_parents(self, cls, using, update_fields):
+         """Save all the parents of cls using values from self."""
+-        meta = cls._meta
++        # If this instance's child PK is None and this is not a new object, skip saving parents\n        if getattr(self, cls._meta.pk.attname) is None and not self._state.adding:\n            return False\n        meta = cls._meta
+         inserted = False
+         for parent, field in meta.parents.items():
+             # Make sure the link fields are synced between parent and self.

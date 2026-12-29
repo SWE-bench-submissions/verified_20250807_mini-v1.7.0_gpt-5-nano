@@ -1,0 +1,29 @@
+diff --git a/django/db/backends/mysql/schema.py b/django/db/backends/mysql/schema.py
+index 562b209eef..112fe87987 100644
+--- a/django/db/backends/mysql/schema.py
++++ b/django/db/backends/mysql/schema.py
+@@ -166,9 +166,24 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+         return new_type
+ 
+     def _alter_column_type_sql(self, model, old_field, new_field, new_type):
++        # Propagate db_collation from PK to FK columns
++        collate_sql = ""
++        if getattr(new_field, "db_collation", None):
++            collate_sql = " COLLATE `%s`" % new_field.db_collation
++        else:
++            if getattr(new_field, "get_internal_type", None) and new_field.get_internal_type() == "ForeignKey":
++                related = getattr(new_field, "remote_field", None)
++                target_model = getattr(related, "model", None) if related else None
++                if target_model is not None:
++                    target_pk = getattr(target_model._meta, "pk", None)
++                    if target_pk is not None and getattr(target_pk, "db_collation", None):
++                        collate_sql = " COLLATE `%s`" % target_pk.db_collation
++        if collate_sql:
++            new_type = "%s%s" % (new_type, collate_sql)
+         new_type = self._set_field_new_type_null_status(old_field, new_type)
+         return super()._alter_column_type_sql(model, old_field, new_field, new_type)
+ 
++
+     def _rename_field_sql(self, table, old_field, new_field, new_type):
+         new_type = self._set_field_new_type_null_status(old_field, new_type)
+         return super()._rename_field_sql(table, old_field, new_field, new_type)

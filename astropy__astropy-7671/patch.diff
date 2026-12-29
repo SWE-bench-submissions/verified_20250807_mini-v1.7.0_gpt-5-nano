@@ -1,0 +1,22 @@
+diff --git a/astropy/utils/introspection.py b/astropy/utils/introspection.py
+index 3e784f9fc3..e6dd76b206 100644
+--- a/astropy/utils/introspection.py
++++ b/astropy/utils/introspection.py
+@@ -139,6 +139,17 @@ def minversion(module, version, inclusive=True, version_path='__version__'):
+     else:
+         have_version = resolve_name(module.__name__, version_path)
+ 
++    # Prefer pkg_resources.parse_version to handle mixed numeric/alpha comparisons
++    try:
++        from pkg_resources import parse_version
++        hv = parse_version(have_version)
++        vv = parse_version(version)
++        if inclusive:
++            return hv >= vv
++        else:
++            return hv > vv
++    except Exception:
++        pass
+     if inclusive:
+         return LooseVersion(have_version) >= LooseVersion(version)
+     else:

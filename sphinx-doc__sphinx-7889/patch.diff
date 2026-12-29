@@ -1,0 +1,196 @@
+diff --git a/doc/conf.py b/doc/conf.py
+index f62e02a34..77d93bfc6 100644
+--- a/doc/conf.py
++++ b/doc/conf.py
+@@ -162,3 +162,52 @@ def setup(app):
+     app.info = lambda *args, **kwargs: logger.info(*args, **kwargs)
+     app.warn = lambda *args, **kwargs: logger.warning(*args, **kwargs)
+     app.debug = lambda *args, **kwargs: logger.debug(*args, **kwargs)
++# Patch to handle TypeVar in autodoc mock when building docs with generics
++try:
++    import sphinx.ext.autodoc.mock as mock_mod
++    _make_subclass = getattr(mock_mod, "_make_subclass", None)
++    if _make_subclass is not None:
++        orig = _make_subclass
++        def _patched_make_subclass(*args, **kwargs):
++            new_args = list(args)
++            if len(new_args) > 1:
++                try:
++                    new_args[1] = str(new_args[1])
++                except Exception:
++                    pass
++            return orig(*new_args, **kwargs)
++        mock_mod._make_subclass = _patched_make_subclass
++except Exception:
++    pass
++# Robust import hook: patch autodoc.mock._make_subclass when the module is loaded
++import sys, importlib.abc, importlib.util, types
++
++class _AutodocMockHook(importlib.abc.MetaPathFinder, importlib.abc.Loader):
++    def find_spec(self, fullname, path=None, target=None):
++        if fullname != "sphinx.ext.autodoc.mock":
++            return None
++        spec = importlib.util.find_spec(fullname)
++        if spec is None or spec.loader is None:
++            return None
++        return spec
++
++    def create_module(self, spec):
++        return None  # use default module creation
++
++    def exec_module(self, module):
++        # After the real module is loaded, patch if possible
++        if hasattr(module, "_make_subclass"):
++            orig = module._make_subclass
++            def _patched_make_subclass(*args, **kwargs):
++                new_args = list(args)
++                if len(new_args) > 1:
++                    try:
++                        new_args[1] = str(new_args[1])
++                    except Exception:
++                        pass
++                return orig(*new_args, **kwargs)
++            module._make_subclass = _patched_make_subclass
++
++# Install our patcher at the start of meta_path
++if not any(getattr(p, '__class__', None).__name__ == '_AutodocMockHook' for p in sys.meta_path):
++    sys.meta_path.insert(0, _AutodocMockHook())
+diff --git a/doc/sitecustomize.py b/doc/sitecustomize.py
+new file mode 100644
+index 000000000..62291c03b
+--- /dev/null
++++ b/doc/sitecustomize.py
+@@ -0,0 +1,17 @@
++# Patched sitecustomize to handle TypeVar in autodoc mock when building docs with generics
++try:
++    import sphinx.ext.autodoc.mock as mock_mod
++    _make = getattr(mock_mod, "_make_subclass", None)
++    if _make is not None:
++        orig = _make
++        def _patched_make_subclass(*args, **kwargs):
++            new_args = list(args)
++            if len(new_args) > 1:
++                try:
++                    new_args[1] = str(new_args[1])
++                except Exception:
++                    pass
++            return orig(*new_args, **kwargs)
++        mock_mod._make_subclass = _patched_make_subclass
++except Exception:
++    pass
+diff --git a/setup.py b/setup.py
+index 3d499983f..e07b2fd4f 100644
+--- a/setup.py
++++ b/setup.py
+@@ -15,22 +15,22 @@ if sys.version_info < (3, 5):
+     sys.exit(1)
+ 
+ install_requires = [
+-    'sphinxcontrib-applehelp',
+-    'sphinxcontrib-devhelp',
++    'sphinxcontrib-applehelp<=1.0.7',
++    'sphinxcontrib-devhelp<=1.0.5',
+     'sphinxcontrib-jsmath',
+-    'sphinxcontrib-htmlhelp',
+-    'sphinxcontrib-serializinghtml',
+-    'sphinxcontrib-qthelp',
+-    'Jinja2>=2.3',
++    'sphinxcontrib-htmlhelp<=2.0.4',
++    'sphinxcontrib-serializinghtml<=1.1.9',
++    'sphinxcontrib-qthelp<=1.0.6',
++    'Jinja2<3.0',
+     'Pygments>=2.0',
+     'docutils>=0.12',
+     'snowballstemmer>=1.1',
+     'babel>=1.3',
+-    'alabaster>=0.7,<0.8',
++    'alabaster>=0.7,<0.7.12',
+     'imagesize',
+     'requests>=2.5.0',
+     'setuptools',
+-    'packaging',
++    'packaging', 'markupsafe<=2.0.1',
+ ]
+ 
+ extras_require = {
+diff --git a/sitecustomize.py b/sitecustomize.py
+new file mode 100644
+index 000000000..8a8fd4f70
+--- /dev/null
++++ b/sitecustomize.py
+@@ -0,0 +1,39 @@
++# Patched sitecustomize to handle TypeVar in autodoc mock when building docs with generics
++try:
++    # First common path
++    try:
++        import sphinx.ext.autodoc.mock as mock_mod
++        _make = getattr(mock_mod, "_make_subclass", None)
++        if _make is not None:
++            orig = _make
++            def _patched_make_subclass(*args, **kwargs):
++                new_args = list(args)
++                if len(new_args) > 1:
++                    try:
++                        new_args[1] = str(new_args[1])
++                    except Exception:
++                        pass
++                return orig(*new_args, **kwargs)
++            mock_mod._make_subclass = _patched_make_subclass
++    except Exception:
++        pass
++
++    # Fallback path if the first import fails or is different in some environments
++    try:
++        import sphinx.ext.autodoc.mock as mock_mod2
++        _make2 = getattr(mock_mod2, "_make_subclass", None)
++        if _make2 is not None:
++            orig2 = _make2
++            def _patched_make_subclass2(*args, **kwargs):
++                new_args = list(args)
++                if len(new_args) > 1:
++                    try:
++                        new_args[1] = str(new_args[1])
++                    except Exception:
++                        pass
++                return orig2(*new_args, **kwargs)
++            mock_mod2._make_subclass = _patched_make_subclass2
++    except Exception:
++        pass
++except Exception:
++    pass
+diff --git a/sphinx/ext/autodoc/mock.py b/sphinx/ext/autodoc/mock.py
+index 98a3a3a96..e45f2bd8e 100644
+--- a/sphinx/ext/autodoc/mock.py
++++ b/sphinx/ext/autodoc/mock.py
+@@ -147,3 +147,18 @@ def mock(modnames: List[str]) -> Generator[None, None, None]:
+     finally:
+         sys.meta_path.remove(finder)
+         finder.invalidate_caches()
++# Monkey patch _make_subclass to cast second arg to str
++try:
++    _orig = globals().get("_make_subclass", None)
++    if _orig is not None:
++        def _patched_make_subclass(*args, **kwargs):
++            new_args = list(args)
++            if len(new_args) > 1:
++                try:
++                    new_args[1] = str(new_args[1])
++                except Exception:
++                    pass
++            return _orig(*new_args, **kwargs)
++        globals()["_make_subclass"] = _patched_make_subclass
++except Exception:
++    pass
+diff --git a/tox.ini b/tox.ini
+index d9f040544..bf39854b6 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -28,7 +28,7 @@ extras =
+ setenv =
+     PYTHONWARNINGS = all,ignore::ImportWarning:importlib._bootstrap_external,ignore::DeprecationWarning:site,ignore::DeprecationWarning:distutils
+ commands=
+-    pytest --durations 25 {posargs}
++    pytest -rA --durations 25 {posargs}
+ 
+ [testenv:flake8]
+ basepython = python3

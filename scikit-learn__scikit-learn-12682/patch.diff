@@ -1,0 +1,486 @@
+diff --git a/sklearn/decomposition/dict_learning.py b/sklearn/decomposition/dict_learning.py
+index a318c957f..f9af36e17 100644
+--- a/sklearn/decomposition/dict_learning.py
++++ b/sklearn/decomposition/dict_learning.py
+@@ -184,7 +184,7 @@ def _sparse_encode(X, dictionary, gram, cov=None, algorithm='lasso_lars',
+ 
+ 
+ # XXX : could be moved to the linear_model module
+-def sparse_encode(X, dictionary, gram=None, cov=None, algorithm='lasso_lars',
++def sparse_encode(X, dictionary, gram=None, cov=None, algorithm='lasso_lars', max_iter=None,
+                   n_nonzero_coefs=None, alpha=None, copy_cov=True, init=None,
+                   max_iter=1000, n_jobs=None, check_input=True, verbose=0,
+                   positive=False):
+@@ -897,7 +897,7 @@ class SparseCodingMixin(TransformerMixin):
+         X = check_array(X)
+ 
+         code = sparse_encode(
+-            X, self.components_, algorithm=self.transform_algorithm,
++            X, self.components_, algorithm=self.transform_algorithm, max_iter=self.max_iter,
+             n_nonzero_coefs=self.transform_n_nonzero_coefs,
+             alpha=self.transform_alpha, n_jobs=self.n_jobs,
+             positive=self.positive_code)
+@@ -989,458 +989,13 @@ class SparseCoder(BaseEstimator, SparseCodingMixin):
+     """
+     _required_parameters = ["dictionary"]
+ 
+-    def __init__(self, dictionary, transform_algorithm='omp',
++    def __init__(self, dictionary, max_iter=1000, transform_algorithm='omp',
+                  transform_n_nonzero_coefs=None, transform_alpha=None,
+                  split_sign=False, n_jobs=None, positive_code=False):
+         self._set_sparse_coding_params(dictionary.shape[0],
+-                                       transform_algorithm,
+-                                       transform_n_nonzero_coefs,
+-                                       transform_alpha, split_sign, n_jobs,
+-                                       positive_code)
++                                      transform_algorithm,
++                                      transform_n_nonzero_coefs,
++                                      transform_alpha, split_sign, n_jobs,
++                                      positive_code)
+         self.components_ = dictionary
+-
+-    def fit(self, X, y=None):
+-        """Do nothing and return the estimator unchanged
+-
+-        This method is just there to implement the usual API and hence
+-        work in pipelines.
+-
+-        Parameters
+-        ----------
+-        X : Ignored
+-
+-        y : Ignored
+-
+-        Returns
+-        -------
+-        self : object
+-            Returns the object itself
+-        """
+-        return self
+-
+-
+-class DictionaryLearning(BaseEstimator, SparseCodingMixin):
+-    """Dictionary learning
+-
+-    Finds a dictionary (a set of atoms) that can best be used to represent data
+-    using a sparse code.
+-
+-    Solves the optimization problem::
+-
+-        (U^*,V^*) = argmin 0.5 || Y - U V ||_2^2 + alpha * || U ||_1
+-                    (U,V)
+-                    with || V_k ||_2 = 1 for all  0 <= k < n_components
+-
+-    Read more in the :ref:`User Guide <DictionaryLearning>`.
+-
+-    Parameters
+-    ----------
+-    n_components : int,
+-        number of dictionary elements to extract
+-
+-    alpha : float,
+-        sparsity controlling parameter
+-
+-    max_iter : int,
+-        maximum number of iterations to perform
+-
+-    tol : float,
+-        tolerance for numerical error
+-
+-    fit_algorithm : {'lars', 'cd'}
+-        lars: uses the least angle regression method to solve the lasso problem
+-        (linear_model.lars_path)
+-        cd: uses the coordinate descent method to compute the
+-        Lasso solution (linear_model.Lasso). Lars will be faster if
+-        the estimated components are sparse.
+-
+-        .. versionadded:: 0.17
+-           *cd* coordinate descent method to improve speed.
+-
+-    transform_algorithm : {'lasso_lars', 'lasso_cd', 'lars', 'omp', \
+-    'threshold'}
+-        Algorithm used to transform the data
+-        lars: uses the least angle regression method (linear_model.lars_path)
+-        lasso_lars: uses Lars to compute the Lasso solution
+-        lasso_cd: uses the coordinate descent method to compute the
+-        Lasso solution (linear_model.Lasso). lasso_lars will be faster if
+-        the estimated components are sparse.
+-        omp: uses orthogonal matching pursuit to estimate the sparse solution
+-        threshold: squashes to zero all coefficients less than alpha from
+-        the projection ``dictionary * X'``
+-
+-        .. versionadded:: 0.17
+-           *lasso_cd* coordinate descent method to improve speed.
+-
+-    transform_n_nonzero_coefs : int, ``0.1 * n_features`` by default
+-        Number of nonzero coefficients to target in each column of the
+-        solution. This is only used by `algorithm='lars'` and `algorithm='omp'`
+-        and is overridden by `alpha` in the `omp` case.
+-
+-    transform_alpha : float, 1. by default
+-        If `algorithm='lasso_lars'` or `algorithm='lasso_cd'`, `alpha` is the
+-        penalty applied to the L1 norm.
+-        If `algorithm='threshold'`, `alpha` is the absolute value of the
+-        threshold below which coefficients will be squashed to zero.
+-        If `algorithm='omp'`, `alpha` is the tolerance parameter: the value of
+-        the reconstruction error targeted. In this case, it overrides
+-        `n_nonzero_coefs`.
+-
+-    n_jobs : int or None, optional (default=None)
+-        Number of parallel jobs to run.
+-        ``None`` means 1 unless in a :obj:`joblib.parallel_backend` context.
+-        ``-1`` means using all processors. See :term:`Glossary <n_jobs>`
+-        for more details.
+-
+-    code_init : array of shape (n_samples, n_components),
+-        initial value for the code, for warm restart
+-
+-    dict_init : array of shape (n_components, n_features),
+-        initial values for the dictionary, for warm restart
+-
+-    verbose : bool, optional (default: False)
+-        To control the verbosity of the procedure.
+-
+-    split_sign : bool, False by default
+-        Whether to split the sparse feature vector into the concatenation of
+-        its negative part and its positive part. This can improve the
+-        performance of downstream classifiers.
+-
+-    random_state : int, RandomState instance or None, optional (default=None)
+-        If int, random_state is the seed used by the random number generator;
+-        If RandomState instance, random_state is the random number generator;
+-        If None, the random number generator is the RandomState instance used
+-        by `np.random`.
+-
+-    positive_code : bool
+-        Whether to enforce positivity when finding the code.
+-
+-        .. versionadded:: 0.20
+-
+-    positive_dict : bool
+-        Whether to enforce positivity when finding the dictionary
+-
+-        .. versionadded:: 0.20
+-
+-    Attributes
+-    ----------
+-    components_ : array, [n_components, n_features]
+-        dictionary atoms extracted from the data
+-
+-    error_ : array
+-        vector of errors at each iteration
+-
+-    n_iter_ : int
+-        Number of iterations run.
+-
+-    Notes
+-    -----
+-    **References:**
+-
+-    J. Mairal, F. Bach, J. Ponce, G. Sapiro, 2009: Online dictionary learning
+-    for sparse coding (https://www.di.ens.fr/sierra/pdfs/icml09.pdf)
+-
+-    See also
+-    --------
+-    SparseCoder
+-    MiniBatchDictionaryLearning
+-    SparsePCA
+-    MiniBatchSparsePCA
+-    """
+-    def __init__(self, n_components=None, alpha=1, max_iter=1000, tol=1e-8,
+-                 fit_algorithm='lars', transform_algorithm='omp',
+-                 transform_n_nonzero_coefs=None, transform_alpha=None,
+-                 n_jobs=None, code_init=None, dict_init=None, verbose=False,
+-                 split_sign=False, random_state=None,
+-                 positive_code=False, positive_dict=False):
+-
+-        self._set_sparse_coding_params(n_components, transform_algorithm,
+-                                       transform_n_nonzero_coefs,
+-                                       transform_alpha, split_sign, n_jobs,
+-                                       positive_code)
+-        self.alpha = alpha
+         self.max_iter = max_iter
+-        self.tol = tol
+-        self.fit_algorithm = fit_algorithm
+-        self.code_init = code_init
+-        self.dict_init = dict_init
+-        self.verbose = verbose
+-        self.random_state = random_state
+-        self.positive_dict = positive_dict
+-
+-    def fit(self, X, y=None):
+-        """Fit the model from data in X.
+-
+-        Parameters
+-        ----------
+-        X : array-like, shape (n_samples, n_features)
+-            Training vector, where n_samples in the number of samples
+-            and n_features is the number of features.
+-
+-        y : Ignored
+-
+-        Returns
+-        -------
+-        self : object
+-            Returns the object itself
+-        """
+-        random_state = check_random_state(self.random_state)
+-        X = check_array(X)
+-        if self.n_components is None:
+-            n_components = X.shape[1]
+-        else:
+-            n_components = self.n_components
+-
+-        V, U, E, self.n_iter_ = dict_learning(
+-            X, n_components, self.alpha,
+-            tol=self.tol, max_iter=self.max_iter,
+-            method=self.fit_algorithm,
+-            n_jobs=self.n_jobs,
+-            code_init=self.code_init,
+-            dict_init=self.dict_init,
+-            verbose=self.verbose,
+-            random_state=random_state,
+-            return_n_iter=True,
+-            positive_dict=self.positive_dict,
+-            positive_code=self.positive_code)
+-        self.components_ = U
+-        self.error_ = E
+-        return self
+-
+-
+-class MiniBatchDictionaryLearning(BaseEstimator, SparseCodingMixin):
+-    """Mini-batch dictionary learning
+-
+-    Finds a dictionary (a set of atoms) that can best be used to represent data
+-    using a sparse code.
+-
+-    Solves the optimization problem::
+-
+-       (U^*,V^*) = argmin 0.5 || Y - U V ||_2^2 + alpha * || U ||_1
+-                    (U,V)
+-                    with || V_k ||_2 = 1 for all  0 <= k < n_components
+-
+-    Read more in the :ref:`User Guide <DictionaryLearning>`.
+-
+-    Parameters
+-    ----------
+-    n_components : int,
+-        number of dictionary elements to extract
+-
+-    alpha : float,
+-        sparsity controlling parameter
+-
+-    n_iter : int,
+-        total number of iterations to perform
+-
+-    fit_algorithm : {'lars', 'cd'}
+-        lars: uses the least angle regression method to solve the lasso problem
+-        (linear_model.lars_path)
+-        cd: uses the coordinate descent method to compute the
+-        Lasso solution (linear_model.Lasso). Lars will be faster if
+-        the estimated components are sparse.
+-
+-    n_jobs : int or None, optional (default=None)
+-        Number of parallel jobs to run.
+-        ``None`` means 1 unless in a :obj:`joblib.parallel_backend` context.
+-        ``-1`` means using all processors. See :term:`Glossary <n_jobs>`
+-        for more details.
+-
+-    batch_size : int,
+-        number of samples in each mini-batch
+-
+-    shuffle : bool,
+-        whether to shuffle the samples before forming batches
+-
+-    dict_init : array of shape (n_components, n_features),
+-        initial value of the dictionary for warm restart scenarios
+-
+-    transform_algorithm : {'lasso_lars', 'lasso_cd', 'lars', 'omp', \
+-    'threshold'}
+-        Algorithm used to transform the data.
+-        lars: uses the least angle regression method (linear_model.lars_path)
+-        lasso_lars: uses Lars to compute the Lasso solution
+-        lasso_cd: uses the coordinate descent method to compute the
+-        Lasso solution (linear_model.Lasso). lasso_lars will be faster if
+-        the estimated components are sparse.
+-        omp: uses orthogonal matching pursuit to estimate the sparse solution
+-        threshold: squashes to zero all coefficients less than alpha from
+-        the projection dictionary * X'
+-
+-    transform_n_nonzero_coefs : int, ``0.1 * n_features`` by default
+-        Number of nonzero coefficients to target in each column of the
+-        solution. This is only used by `algorithm='lars'` and `algorithm='omp'`
+-        and is overridden by `alpha` in the `omp` case.
+-
+-    transform_alpha : float, 1. by default
+-        If `algorithm='lasso_lars'` or `algorithm='lasso_cd'`, `alpha` is the
+-        penalty applied to the L1 norm.
+-        If `algorithm='threshold'`, `alpha` is the absolute value of the
+-        threshold below which coefficients will be squashed to zero.
+-        If `algorithm='omp'`, `alpha` is the tolerance parameter: the value of
+-        the reconstruction error targeted. In this case, it overrides
+-        `n_nonzero_coefs`.
+-
+-    verbose : bool, optional (default: False)
+-        To control the verbosity of the procedure.
+-
+-    split_sign : bool, False by default
+-        Whether to split the sparse feature vector into the concatenation of
+-        its negative part and its positive part. This can improve the
+-        performance of downstream classifiers.
+-
+-    random_state : int, RandomState instance or None, optional (default=None)
+-        If int, random_state is the seed used by the random number generator;
+-        If RandomState instance, random_state is the random number generator;
+-        If None, the random number generator is the RandomState instance used
+-        by `np.random`.
+-
+-    positive_code : bool
+-        Whether to enforce positivity when finding the code.
+-
+-        .. versionadded:: 0.20
+-
+-    positive_dict : bool
+-        Whether to enforce positivity when finding the dictionary.
+-
+-        .. versionadded:: 0.20
+-
+-    Attributes
+-    ----------
+-    components_ : array, [n_components, n_features]
+-        components extracted from the data
+-
+-    inner_stats_ : tuple of (A, B) ndarrays
+-        Internal sufficient statistics that are kept by the algorithm.
+-        Keeping them is useful in online settings, to avoid loosing the
+-        history of the evolution, but they shouldn't have any use for the
+-        end user.
+-        A (n_components, n_components) is the dictionary covariance matrix.
+-        B (n_features, n_components) is the data approximation matrix
+-
+-    n_iter_ : int
+-        Number of iterations run.
+-
+-    Notes
+-    -----
+-    **References:**
+-
+-    J. Mairal, F. Bach, J. Ponce, G. Sapiro, 2009: Online dictionary learning
+-    for sparse coding (https://www.di.ens.fr/sierra/pdfs/icml09.pdf)
+-
+-    See also
+-    --------
+-    SparseCoder
+-    DictionaryLearning
+-    SparsePCA
+-    MiniBatchSparsePCA
+-
+-    """
+-    def __init__(self, n_components=None, alpha=1, n_iter=1000,
+-                 fit_algorithm='lars', n_jobs=None, batch_size=3,
+-                 shuffle=True, dict_init=None, transform_algorithm='omp',
+-                 transform_n_nonzero_coefs=None, transform_alpha=None,
+-                 verbose=False, split_sign=False, random_state=None,
+-                 positive_code=False, positive_dict=False):
+-
+-        self._set_sparse_coding_params(n_components, transform_algorithm,
+-                                       transform_n_nonzero_coefs,
+-                                       transform_alpha, split_sign, n_jobs,
+-                                       positive_code)
+-        self.alpha = alpha
+-        self.n_iter = n_iter
+-        self.fit_algorithm = fit_algorithm
+-        self.dict_init = dict_init
+-        self.verbose = verbose
+-        self.shuffle = shuffle
+-        self.batch_size = batch_size
+-        self.split_sign = split_sign
+-        self.random_state = random_state
+-        self.positive_dict = positive_dict
+-
+-    def fit(self, X, y=None):
+-        """Fit the model from data in X.
+-
+-        Parameters
+-        ----------
+-        X : array-like, shape (n_samples, n_features)
+-            Training vector, where n_samples in the number of samples
+-            and n_features is the number of features.
+-
+-        y : Ignored
+-
+-        Returns
+-        -------
+-        self : object
+-            Returns the instance itself.
+-        """
+-        random_state = check_random_state(self.random_state)
+-        X = check_array(X)
+-
+-        U, (A, B), self.n_iter_ = dict_learning_online(
+-            X, self.n_components, self.alpha,
+-            n_iter=self.n_iter, return_code=False,
+-            method=self.fit_algorithm,
+-            n_jobs=self.n_jobs, dict_init=self.dict_init,
+-            batch_size=self.batch_size, shuffle=self.shuffle,
+-            verbose=self.verbose, random_state=random_state,
+-            return_inner_stats=True,
+-            return_n_iter=True,
+-            positive_dict=self.positive_dict,
+-            positive_code=self.positive_code)
+-        self.components_ = U
+-        # Keep track of the state of the algorithm to be able to do
+-        # some online fitting (partial_fit)
+-        self.inner_stats_ = (A, B)
+-        self.iter_offset_ = self.n_iter
+-        return self
+-
+-    def partial_fit(self, X, y=None, iter_offset=None):
+-        """Updates the model using the data in X as a mini-batch.
+-
+-        Parameters
+-        ----------
+-        X : array-like, shape (n_samples, n_features)
+-            Training vector, where n_samples in the number of samples
+-            and n_features is the number of features.
+-
+-        y : Ignored
+-
+-        iter_offset : integer, optional
+-            The number of iteration on data batches that has been
+-            performed before this call to partial_fit. This is optional:
+-            if no number is passed, the memory of the object is
+-            used.
+-
+-        Returns
+-        -------
+-        self : object
+-            Returns the instance itself.
+-        """
+-        if not hasattr(self, 'random_state_'):
+-            self.random_state_ = check_random_state(self.random_state)
+-        X = check_array(X)
+-        if hasattr(self, 'components_'):
+-            dict_init = self.components_
+-        else:
+-            dict_init = self.dict_init
+-        inner_stats = getattr(self, 'inner_stats_', None)
+-        if iter_offset is None:
+-            iter_offset = getattr(self, 'iter_offset_', 0)
+-        U, (A, B) = dict_learning_online(
+-            X, self.n_components, self.alpha,
+-            n_iter=self.n_iter, method=self.fit_algorithm,
+-            n_jobs=self.n_jobs, dict_init=dict_init,
+-            batch_size=len(X), shuffle=False,
+-            verbose=self.verbose, return_code=False,
+-            iter_offset=iter_offset, random_state=self.random_state_,
+-            return_inner_stats=True, inner_stats=inner_stats,
+-            positive_dict=self.positive_dict,
+-            positive_code=self.positive_code)
+-        self.components_ = U
+-
+-        # Keep track of the state of the algorithm to be able to do
+-        # some online fitting (partial_fit)
+-        self.inner_stats_ = (A, B)
+-        self.iter_offset_ = iter_offset + self.n_iter
+-        return self

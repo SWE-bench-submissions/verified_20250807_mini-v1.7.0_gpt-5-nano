@@ -1,0 +1,93 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index a0cfed0995..7a9a4e696b 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -48,6 +48,10 @@ class ReadOnlyPasswordHashField(forms.Field):
+         kwargs.setdefault("required", False)
+         super().__init__(*args, **kwargs)
+ 
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
++
+     def bound_data(self, data, initial):
+         # Always return initial because the widget doesn't
+         # render an input field.
+@@ -97,6 +101,10 @@ class UserCreationForm(forms.ModelForm):
+ 
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
++
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
+         if self._meta.model.USERNAME_FIELD in self.fields:
+             self.fields[self._meta.model.USERNAME_FIELD].widget.attrs['autofocus'] = True
+ 
+@@ -146,6 +154,10 @@ class UserChangeForm(forms.ModelForm):
+ 
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
++
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
+         password = self.fields.get('password')
+         if password:
+             password.help_text = password.help_text.format('../password/')
+@@ -189,9 +201,16 @@ class AuthenticationForm(forms.Form):
+         self.user_cache = None
+         super().__init__(*args, **kwargs)
+ 
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
++
+         # Set the max length and label for the "username" field.
+         self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)
+         self.fields['username'].max_length = self.username_field.max_length or 254
++
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
+         if self.fields['username'].label is None:
+             self.fields['username'].label = capfirst(self.username_field.verbose_name)
+ 
+@@ -331,6 +350,10 @@ class SetPasswordForm(forms.Form):
+         self.user = user
+         super().__init__(*args, **kwargs)
+ 
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
++
+     def clean_new_password2(self):
+         password1 = self.cleaned_data.get('new_password1')
+         password2 = self.cleaned_data.get('new_password2')
+@@ -406,6 +429,10 @@ class AdminPasswordChangeForm(forms.Form):
+         self.user = user
+         super().__init__(*args, **kwargs)
+ 
++        if hasattr(self, 'fields') and 'username' in self.fields:
++            self.fields['username'].widget.attrs['maxlength'] = self.fields['username'].max_length
++
++
+     def clean_password2(self):
+         password1 = self.cleaned_data.get('password1')
+         password2 = self.cleaned_data.get('password2')
+@@ -433,3 +460,16 @@ class AdminPasswordChangeForm(forms.Form):
+             if name not in data:
+                 return []
+         return ['password']
++
++# MAXLENGTH_AUTO_PATCH_APPLIED
++try:
++    for cls in (AuthenticationForm, UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm):
++        fobj = cls.base_fields.get('username') if hasattr(cls, 'base_fields') else None
++        if fobj is not None:
++            maxlen = getattr(fobj, 'max_length', None)
++            w = getattr(fobj, 'widget', None)
++            if w is not None and maxlen:
++                w.attrs.setdefault('maxlength', maxlen)
++except Exception:
++    pass
++

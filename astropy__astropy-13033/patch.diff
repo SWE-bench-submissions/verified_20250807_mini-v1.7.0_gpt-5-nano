@@ -1,0 +1,34 @@
+diff --git a/astropy/timeseries/sampled.py b/astropy/timeseries/sampled.py
+index 48f4dd461f..f878dee681 100644
+--- a/astropy/timeseries/sampled.py
++++ b/astropy/timeseries/sampled.py
+@@ -275,6 +275,18 @@ class TimeSeries(BaseTimeSeries):
+             self.add_index('time')
+         return result
+ 
++    def remove_column(self, name):
++        """
++        Remove a column from the TimeSeries.
++
++        This override prevents removing columns that are required for the
++        TimeSeries to be valid. If the column is listed in _required_columns,
++        raise a clear error.
++        """
++        if getattr(self, "_required_columns", None) is not None and name in self._required_columns:
++            raise ValueError(f"Cannot remove column '{name}' because it is required for TimeSeries: {self._required_columns}")
++        return super().remove_column(name)
++
+     @classmethod
+     def from_pandas(self, df, time_scale='utc'):
+         """
+diff --git a/pyproject.toml b/pyproject.toml
+index 32ebe645ce..6ebe80c7a6 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools",
++requires = ["setuptools==68.0.0",
+             "setuptools_scm>=6.2",
+             "wheel",
+             "cython==0.29.22",

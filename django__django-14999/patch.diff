@@ -1,0 +1,31 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 982816be3a..d5479d8f5f 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -316,7 +316,7 @@ class RenameModel(ModelOperation):
+     def state_forwards(self, app_label, state):
+         state.rename_model(app_label, self.old_name, self.new_name)
+ 
+-    def database_forwards(self, app_label, schema_editor, from_state, to_state):
++        old_model = from_state.apps.get_model(app_label, self.old_name)\n        default_table = "%s_%s" % (old_model._meta.app_label, old_model._meta.model_name)\n        if old_model._meta.db_table != default_table:\n            return\n    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+         new_model = to_state.apps.get_model(app_label, self.new_name)
+         if self.allow_migrate_model(schema_editor.connection.alias, new_model):
+             old_model = from_state.apps.get_model(app_label, self.old_name)
+@@ -434,7 +434,7 @@ class AlterModelTable(ModelOptionOperation):
+     def state_forwards(self, app_label, state):
+         state.alter_model_options(app_label, self.name_lower, {'db_table': self.table})
+ 
+-    def database_forwards(self, app_label, schema_editor, from_state, to_state):
++        old_model = from_state.apps.get_model(app_label, self.old_name)\n        default_table = "%s_%s" % (old_model._meta.app_label, old_model._meta.model_name)\n        if old_model._meta.db_table != default_table:\n            return\n    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+         new_model = to_state.apps.get_model(app_label, self.name)
+         if self.allow_migrate_model(schema_editor.connection.alias, new_model):
+             old_model = from_state.apps.get_model(app_label, self.name)
+@@ -497,7 +497,7 @@ class AlterTogetherOptionOperation(ModelOptionOperation):
+             {self.option_name: self.option_value},
+         )
+ 
+-    def database_forwards(self, app_label, schema_editor, from_state, to_state):
++        old_model = from_state.apps.get_model(app_label, self.old_name)\n        default_table = "%s_%s" % (old_model._meta.app_label, old_model._meta.model_name)\n        if old_model._meta.db_table != default_table:\n            return\n    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+         new_model = to_state.apps.get_model(app_label, self.name)
+         if self.allow_migrate_model(schema_editor.connection.alias, new_model):
+             old_model = from_state.apps.get_model(app_label, self.name)

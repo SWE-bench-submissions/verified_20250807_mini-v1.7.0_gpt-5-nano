@@ -1,0 +1,48 @@
+diff --git a/sympy/core/mul.py b/sympy/core/mul.py
+index d4af08fa73..732d8b4fc8 100644
+--- a/sympy/core/mul.py
++++ b/sympy/core/mul.py
+@@ -108,6 +108,14 @@ def __neg__(self):
+                 args = (c,) + args
+         return self._from_args(args, self.is_commutative)
+ 
++
++    def __mul__(self, other):
++        from sympy import Mul
++        from sympy.physics.quantum.operator import IdentityOperator
++        if isinstance(other, IdentityOperator):
++            return self
++        return Mul(self, other)
++
+     @classmethod
+     def flatten(cls, seq):
+         """Return commutative, noncommutative and order arguments by
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+index 17da3cfd2c..afc08045a3 100644
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -85,5 +85,24 @@ def __new__(cls, arg):
+             return obj
+         return Expr.__new__(cls, arg)
+ 
++
++
++    def __mul__(self, other):
++        from sympy import Mul
++        from sympy.physics.quantum.operator import IdentityOperator
++        if isinstance(other, IdentityOperator):
++            return self
++        # If other is a Mul that contains IdentityOperator, strip the identity
++        if isinstance(other, Mul):
++            # access args; Mul stores args as a tuple in 'args'
++            if any(isinstance(a, IdentityOperator) for a in other.args if hasattr(other, 'args')):
++                new_args = [a for a in other.args if not isinstance(a, IdentityOperator)]
++                if len(new_args) == 0:
++                    return self
++                if len(new_args) == 1:
++                    return self * new_args[0]
++                return self * Mul(*new_args)
++        return Mul(self, other)
++
+ adjoint.__name__ = "Dagger"
+ adjoint._sympyrepr = lambda a, b: "Dagger(%s)" % b._print(a.args[0])

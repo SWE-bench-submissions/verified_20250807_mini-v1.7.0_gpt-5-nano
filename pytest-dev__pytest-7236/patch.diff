@@ -1,0 +1,45 @@
+diff --git a/repro_unittest.py b/repro_unittest.py
+new file mode 100644
+index 000000000..4a74b09e3
+--- /dev/null
++++ b/repro_unittest.py
+@@ -0,0 +1,9 @@
++import unittest
++class MyTestCase(unittest.TestCase):
++    def setUp(self):
++        print("SETUP")
++    @unittest.skip("hello")
++    def test_one(self):
++        print("TEST BODY")
++    def tearDown(self):
++        print("TEARDOWN")
+diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py
+index 773f545af..8454e9cdf 100644
+--- a/src/_pytest/unittest.py
++++ b/src/_pytest/unittest.py
+@@ -121,12 +121,24 @@ class TestCaseFunction(Function):
+             self._request._fillfixtures()
+ 
+     def teardown(self):
+-        if self._explicit_tearDown is not None:
++        # If the unittest framework scheduled a skip for this test, do not run the underlying tearDown
++        skip = False
++        test_attr = getattr(self._testcase.__class__, self.name, None) if self._testcase is not None else None
++        if test_attr is not None:
++            skip = bool(getattr(test_attr, "__unittest_skip__", False)) or bool(getattr(test_attr, "__unittest_skip_why__", False))
++        bound = getattr(self._testcase, self.name, None) if self._testcase is not None else None
++        underlying = getattr(bound, "__func__", bound)
++        if underlying is not None:
++            skip = skip or bool(getattr(underlying, "__unittest_skip__", False)) or bool(getattr(underlying, "__unittest_skip_why__", False))
++        if not skip and self._explicit_tearDown is not None:
+             self._explicit_tearDown()
+             self._explicit_tearDown = None
++        else:
++            self._explicit_tearDown = None
+         self._testcase = None
+         self._obj = None
+ 
++
+     def startTest(self, testcase):
+         pass
+ 

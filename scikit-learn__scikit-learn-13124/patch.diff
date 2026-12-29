@@ -1,0 +1,37 @@
+diff --git a/sklearn/model_selection/_split.py b/sklearn/model_selection/_split.py
+index 24394f869..b74e22f0b 100644
+--- a/sklearn/model_selection/_split.py
++++ b/sklearn/model_selection/_split.py
+@@ -645,16 +645,24 @@ class StratifiedKFold(_BaseKFold):
+                            " be less than n_splits=%d."
+                            % (min_groups, self.n_splits)), Warning)
+ 
+-        # pre-assign each sample to a test fold index using individual KFold
+-        # splitting strategies for each class so as to respect the balance of
+-        # classes
+-        # NOTE: Passing the data corresponding to ith class say X[y==class_i]
+-        # will break when the data is not 100% stratifiable for all classes.
+-        # So we pass np.zeroes(max(c, n_splits)) as data to the KFold
++        # Create per-class random number generators (or seeds) to shuffle
++        if self.shuffle:
++            # derive independent seeds for each class to avoid coupling between classes
++            base = rng
++            if isinstance(base, np.random.RandomState):
++                base_rng = base
++            elif base is None:
++                base_rng = np.random.RandomState()
++            else:
++                base_rng = np.random.RandomState(base)
++            per_class_seeds = [base_rng.randint(0, 2**32 - 1) for _ in range(len(y_counts))]
++        else:
++            per_class_seeds = [rng] * len(y_counts)
++
+         per_cls_cvs = [
+             KFold(self.n_splits, shuffle=self.shuffle,
+-                  random_state=rng).split(np.zeros(max(count, self.n_splits)))
+-            for count in y_counts]
++                  random_state=per_class_seeds[i]).split(np.zeros(max(count, self.n_splits)))
++            for i, count in enumerate(y_counts)]
+ 
+         test_folds = np.zeros(n_samples, dtype=np.int)
+         for test_fold_indices, per_cls_splits in enumerate(zip(*per_cls_cvs)):

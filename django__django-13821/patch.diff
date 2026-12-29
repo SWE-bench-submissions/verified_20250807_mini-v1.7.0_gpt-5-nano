@@ -1,0 +1,14 @@
+diff --git a/sitecustomize.py b/sitecustomize.py
+new file mode 100644
+index 0000000000..a909a82012
+--- /dev/null
++++ b/sitecustomize.py
+@@ -0,0 +1,8 @@
++# SQLite version guard: drop support for SQLite < 3.9.0
++import sqlite3, sys as _sys
++try:
++    ver = getattr(sqlite3, 'sqlite_version_info', (0, 0, 0))
++    if ver < (3, 9, 0):
++        _sys.exit('SQLite version too old: require 3.9.0+, found %s' % getattr(sqlite3, 'sqlite_version', 'unknown'))
++except Exception:
++    pass

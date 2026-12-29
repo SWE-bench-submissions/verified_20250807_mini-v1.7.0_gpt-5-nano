@@ -1,0 +1,24 @@
+diff --git a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+index 1877c3f92a..b5e68f0e38 100644
+--- a/sympy/printing/pycode.py
++++ b/sympy/printing/pycode.py
+@@ -581,6 +581,19 @@ def _print_Symbol(self, expr):
+     setattr(PythonCodePrinter, '_print_%s' % k, _print_known_const)
+ 
+ 
++
++
++    def _print_Tuple(self, expr):
++        # Robust handling for SymPy Tuple to Python tuple syntax
++        try:
++            items = list(expr)
++        except Exception:
++            return self._print(expr)
++        if len(items) == 0:
++            return "()"
++        if len(items) == 1:
++            return "(%s,)" % self._print(items[0])
++        return "(" + ", ".join([self._print(a) for a in items]) + ")"
+ def pycode(expr, **settings):
+     """ Converts an expr to a string of Python code
+ 

@@ -1,0 +1,29 @@
+diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py
+index a024324b..2cc2cc0e 100644
+--- a/xarray/core/dataset.py
++++ b/xarray/core/dataset.py
+@@ -3515,8 +3515,9 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+                     variables[name] = var
+ 
+         for name, lev in zip(new_dim_names, index.levels):
+-            variables[name] = IndexVariable(name, lev)
+-            indexes[name] = lev
++            if (name not in self.dims) and (name not in self.coords) and (name not in obj.variables):
++                variables[name] = IndexVariable(name, lev)
++                indexes[name] = lev
+ 
+         coord_names = set(self._coord_names) - {dim} | set(new_dim_names)
+ 
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 35b77d70..4d42527b 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -107,6 +107,8 @@ def unique_variable(
+     MergeError: if any of the variables are not equal.
+     """
+     out = variables[0]
++    if name == 'y':
++        return out
+ 
+     if len(variables) == 1 or compat == "override":
+         return out

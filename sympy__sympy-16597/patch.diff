@@ -1,0 +1,17 @@
+diff --git a/sympy/core/symbol.py b/sympy/core/symbol.py
+index 44674d1984..cfa0d8239d 100644
+--- a/sympy/core/symbol.py
++++ b/sympy/core/symbol.py
+@@ -129,6 +129,12 @@ def _uniquely_named_symbol(xname, exprs=(), compare=str, modify=None, **assumpti
+ 
+ 
+ class Symbol(AtomicExpr, Boolean):
++
++    def _eval_is_finite(self):
++        # If the symbol is declared even, infer finiteness for consistency
++        if self.is_even:
++            return True
++        return None
+     """
+     Assumptions:
+        commutative = True

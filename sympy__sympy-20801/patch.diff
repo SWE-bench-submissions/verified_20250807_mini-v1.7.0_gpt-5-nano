@@ -1,0 +1,59 @@
+diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py
+index 79f6a7d165..e80ba33f8c 100644
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -3967,3 +3967,15 @@ def _register_classes():
+     numbers.Rational.register(Integer)
+ 
+ _register_classes()
++# Monkey-patch to make Integer compare equal to BooleanFalse when value is zero
++try:
++    from sympy.logic.boolalg import BooleanFalse
++except Exception:
++    BooleanFalse = None
++if BooleanFalse is not None:
++    _old_eq = Integer.__eq__
++    def _eq_patch(self, other):
++        if isinstance(other, BooleanFalse):
++            return int(self) == 0
++        return _old_eq(self, other)
++    Integer.__eq__ = _eq_patch
+diff --git a/sympy/logic/boolalg.py b/sympy/logic/boolalg.py
+index fbcba1f8d4..dcb3dcc2dc 100644
+--- a/sympy/logic/boolalg.py
++++ b/sympy/logic/boolalg.py
+@@ -348,6 +348,7 @@ def as_set(self):
+ 
+ 
+ class BooleanFalse(BooleanAtom, metaclass=Singleton):
++# Note: 0 == S.false may still be False due to Python left-hand operand dispatch.
+     """
+     SymPy version of False, a singleton that can be accessed via S.false.
+ 
+@@ -393,6 +394,26 @@ class when they evaluate to false.
+     def __bool__(self):
+         return False
+ 
++    def __eq__(self, other):
++        if other is self:
++            return True
++        # If the other object represents a zero value, consider equal
++        if getattr(other, 'is_zero', False):
++            try:
++                if other.is_zero:
++                    return True
++            except Exception:
++                pass
++        # Fallback for plain Python numbers
++        try:
++            if other == 0:
++                return True
++        except Exception:
++            pass
++        return False
++
++
++
+     def __hash__(self):
+         return hash(False)
+ 

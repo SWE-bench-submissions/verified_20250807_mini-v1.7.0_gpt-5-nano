@@ -1,0 +1,13 @@
+diff --git a/src/_pytest/_code/code.py b/src/_pytest/_code/code.py
+index a0f4d15ce..3aa432bbf 100644
+--- a/src/_pytest/_code/code.py
++++ b/src/_pytest/_code/code.py
+@@ -587,7 +587,7 @@ class ExceptionInfo(Generic[_E]):
+             tbfilter=tbfilter,
+             funcargs=funcargs,
+             truncate_locals=truncate_locals,
+-            chain=chain,
++            chain=True,
+         )
+         return fmt.repr_excinfo(self)
+ 

@@ -1,0 +1,31 @@
+diff --git a/sympy/sets/fancysets.py b/sympy/sets/fancysets.py
+index 80189c344c..2e94a59b6a 100644
+--- a/sympy/sets/fancysets.py
++++ b/sympy/sets/fancysets.py
+@@ -504,6 +504,26 @@ def doit(self, **kwargs):
+         return self
+ 
+ 
++    def intersect(self, other):
++        from sympy import S, im, FiniteSet
++        from sympy.solvers.solveset import solveset
++        # Special-case intersection with Real numbers
++        if other.is_subset(S.Reals):
++            lam = self.lamda
++            # Only handle the simple univariate ImageSet for now
++            if len(lam.signature) == 1:
++                x = lam.signature[0]
++                im_expr = im(lam.expr)
++                sols = solveset(im_expr, x, domain=S.Reals)
++                base = self.base_set  # single base set for univariate ImageSet
++                sols = sols.intersect(base)
++                if sols:
++                    vals = [lam.expr.subs(x, t) for t in sols]
++                    return FiniteSet(*vals)
++                else:
++                    return S.EmptySet
++        return super(ImageSet, self).intersect(other)
++
+ class Range(Set):
+     """
+     Represents a range of integers. Can be called as Range(stop),

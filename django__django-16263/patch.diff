@@ -1,0 +1,13 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..1971af6ee8 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -551,7 +551,7 @@ class Query(BaseExpression):
+         """
+         obj = self.clone()
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+-        return obj.get_aggregation(using, ["__count"])["__count"]
++        # Prune unused annotations for count() to avoid extra annotations\n        try:\n            ann = obj.annotations\n        except AttributeError:\n            ann = None\n        if ann:\n            if "__count" in ann:\n                obj.annotations = {"__count": ann["__count"]}\n            else:\n                obj.annotations = {}\n        return obj.get_aggregation(using, ["__count"])["__count"]
+ 
+     def has_filters(self):
+         return self.where

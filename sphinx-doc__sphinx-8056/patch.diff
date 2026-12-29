@@ -1,0 +1,39 @@
+diff --git a/sphinx/ext/napoleon/docstring.py b/sphinx/ext/napoleon/docstring.py
+index b3daa06f1..9b090c29d 100644
+--- a/sphinx/ext/napoleon/docstring.py
++++ b/sphinx/ext/napoleon/docstring.py
+@@ -258,6 +258,9 @@ class GoogleDocstring:
+                 _type = match.group(2)
+ 
+         _name = self._escape_args_and_kwargs(_name)
++        if colon and not _type and after:
++            _type = after.strip()
++            _desc = ''
+ 
+         if prefer_type and not _type:
+             _type, _name = _name, _type
+@@ -266,16 +269,20 @@ class GoogleDocstring:
+         _descs = self.__class__(_descs, self._config).lines()
+         return _name, _type, _descs
+ 
+-    def _consume_fields(self, parse_type: bool = True, prefer_type: bool = False
+-                        ) -> List[Tuple[str, str, List[str]]]:
++    def _consume_fields(self, parse_type: bool = True, prefer_type: bool = False) -> List[Tuple[str, str, List[str]]]:
+         self._consume_empty()
+         fields = []
+         while not self._is_section_break():
+             _name, _type, _desc = self._consume_field(parse_type, prefer_type)
+-            if _name or _type or _desc:
++            if _name:
++                if ',' in _name:
++                    for _n in [_n.strip() for _n in _name.split(',') if _n.strip()]:
++                        fields.append((_n, _type, _desc,))
++                else:
++                    fields.append((_name, _type, _desc,))
++            elif _type or _desc:
+                 fields.append((_name, _type, _desc,))
+         return fields
+-
+     def _consume_inline_attribute(self) -> Tuple[str, List[str]]:
+         line = next(self._line_iter)
+         _type, colon, _desc = self._partition_field_on_colon(line)

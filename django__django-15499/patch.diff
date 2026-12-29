@@ -1,0 +1,35 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 90fc31bee5..8e1b66fbd2 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -944,3 +944,30 @@ class RemoveConstraint(IndexOperation):
+     @property
+     def migration_name_fragment(self):
+         return "remove_%s_%s" % (self.model_name_lower, self.name.lower())
++
++
++# Optimization: merge CreateModel with following AlterModelOptions/AlterModelManagers
++def _optimize_alter_model_options_with_create_model(self, operation, app_label):
++    if isinstance(operation, CreateModel) and operation.name == self.name:
++        opts = getattr(self, "options", None)
++        if opts:
++            op_opts = dict(getattr(operation, "options", {}) or {})
++            op_opts.update(dict(opts or {}))
++            operation.options = op_opts
++        return operation
++    # Fall back to the base reduction logic
++    return ModelOptionOperation.reduce(self, operation, app_label)
++
++def _optimize_alter_model_managers_with_create_model(self, operation, app_label):
++    if isinstance(operation, CreateModel) and operation.name == self.name:
++        mgrs = list(getattr(operation, "managers", []) or [])
++        existing = {name for name, _ in mgrs}
++        for nm, mgr in (getattr(self, "managers", []) or []):
++            if nm not in existing:
++                mgrs.append((nm, mgr))
++        operation.managers = mgrs
++        return operation
++    return ModelOptionOperation.reduce(self, operation, app_label)
++
++AlterModelOptions.reduce = _optimize_alter_model_options_with_create_model
++AlterModelManagers.reduce = _optimize_alter_model_managers_with_create_model

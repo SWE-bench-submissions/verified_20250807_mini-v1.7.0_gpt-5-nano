@@ -1,0 +1,13 @@
+diff --git a/django/db/backends/sqlite3/schema.py b/django/db/backends/sqlite3/schema.py
+index 6752a8e3c0..831c0b402a 100644
+--- a/django/db/backends/sqlite3/schema.py
++++ b/django/db/backends/sqlite3/schema.py
+@@ -16,7 +16,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+     sql_create_fk = None
+     sql_create_inline_fk = "REFERENCES %(to_table)s (%(to_column)s) DEFERRABLE INITIALLY DEFERRED"
+     sql_create_column_inline_fk = sql_create_inline_fk
+-    sql_create_unique = "CREATE UNIQUE INDEX %(name)s ON %(table)s (%(columns)s)"
++    sql_create_unique = "CREATE UNIQUE INDEX IF NOT EXISTS %(name)s ON %(table)s (%(columns)s)"
+     sql_delete_unique = "DROP INDEX %(name)s"
+ 
+     def __enter__(self):

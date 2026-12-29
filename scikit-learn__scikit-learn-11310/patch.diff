@@ -1,0 +1,60 @@
+diff --git a/sklearn/grid_search.py b/sklearn/grid_search.py
+index 6ba673d2f..4d95c6e23 100644
+--- a/sklearn/grid_search.py
++++ b/sklearn/grid_search.py
+@@ -30,6 +30,7 @@ from .utils.random import sample_without_replacement
+ from .utils.validation import _num_samples, indexable
+ from .utils.metaestimators import if_delegate_has_method
+ from .metrics.scorer import check_scoring
++import time
+ 
+ 
+ __all__ = ['GridSearchCV', 'ParameterGrid', 'fit_grid_point',
+@@ -742,7 +743,9 @@ class GridSearchCV(BaseSearchCV):
+     >>> parameters = {'kernel':('linear', 'rbf'), 'C':[1, 10]}
+     >>> svr = svm.SVC(gamma="scale")
+     >>> clf = grid_search.GridSearchCV(svr, parameters)
++    start_time = time.time()
+     >>> clf.fit(iris.data, iris.target)
++    self.refit_time_ = time.time() - start_time
+     ...                             # doctest: +NORMALIZE_WHITESPACE +ELLIPSIS
+     GridSearchCV(cv=None, error_score=...,
+            estimator=SVC(C=1.0, cache_size=..., class_weight=..., coef0=...,
+@@ -821,6 +824,7 @@ class GridSearchCV(BaseSearchCV):
+         _check_param_grid(param_grid)
+ 
+     def fit(self, X, y=None):
++        self.refit_time_ = 0.0
+         """Run fit with all sets of parameters.
+ 
+         Parameters
+diff --git a/sklearn/model_selection/_search.py b/sklearn/model_selection/_search.py
+index 99d6096af..8e7bac3de 100644
+--- a/sklearn/model_selection/_search.py
++++ b/sklearn/model_selection/_search.py
+@@ -39,6 +39,7 @@ from ..utils.metaestimators import if_delegate_has_method
+ from ..utils.deprecation import DeprecationDict
+ from ..metrics.scorer import _check_multimetric_scoring
+ from ..metrics.scorer import check_scoring
++import time
+ 
+ 
+ __all__ = ['GridSearchCV', 'ParameterGrid', 'fit_grid_point',
+@@ -577,6 +578,7 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,
+         return self.best_estimator_.classes_
+ 
+     def fit(self, X, y=None, groups=None, **fit_params):
++        self.refit_time_ = 0.0
+         """Run fit with all sets of parameters.
+ 
+         Parameters
+@@ -767,7 +769,9 @@ class BaseSearchCV(six.with_metaclass(ABCMeta, BaseEstimator,
+             self.best_estimator_ = clone(base_estimator).set_params(
+                 **self.best_params_)
+             if y is not None:
++                start_time = time.time()
+                 self.best_estimator_.fit(X, y, **fit_params)
++                self.refit_time_ = time.time() - start_time
+             else:
+                 self.best_estimator_.fit(X, **fit_params)
+ 

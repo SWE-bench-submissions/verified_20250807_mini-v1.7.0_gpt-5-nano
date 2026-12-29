@@ -1,0 +1,24 @@
+diff --git a/sympy/polys/sqfreetools.py b/sympy/polys/sqfreetools.py
+index 1783a7744a..e7244256c0 100644
+--- a/sympy/polys/sqfreetools.py
++++ b/sympy/polys/sqfreetools.py
+@@ -332,6 +332,19 @@ def dup_sqf_list(f, K, all=False):
+ 
+         i += 1
+ 
++    # Merge factors with the same exponent
++    if result:
++        groups = {}
++        for (gf, exp) in result:
++            groups.setdefault(exp, []).append(gf)
++        merged = []
++        for exp in sorted(groups):
++            base = groups[exp][0]
++            for gf in groups[exp][1:]:
++                base = dup_mul(base, gf, K)
++            merged.append((base, exp))
++        result = merged
++
+     return coeff, result
+ 
+ 

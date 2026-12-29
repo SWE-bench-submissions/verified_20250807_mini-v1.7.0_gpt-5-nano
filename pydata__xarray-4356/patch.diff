@@ -1,0 +1,50 @@
+diff --git a/xarray/core/nanops.py b/xarray/core/nanops.py
+index 41c8d258..4a8d4f62 100644
+--- a/xarray/core/nanops.py
++++ b/xarray/core/nanops.py
+@@ -23,25 +23,35 @@ def _replace_nan(a, val):
+ 
+ 
+ def _maybe_null_out(result, axis, mask, min_count=1):
++    """ xarray version of pandas.core.nanops._maybe_null_out
++    Supports reducing over single or multiple axes when min_count is provided.
+     """
+-    xarray version of pandas.core.nanops._maybe_null_out
+-    """
+-    if hasattr(axis, "__len__"):  # if tuple or list
+-        raise ValueError(
+-            "min_count is not available for reduction with more than one dimensions."
+-        )
++    # Support multi-axis reductions
++    if isinstance(axis, (list, tuple)):
++        reduced_axes = axis
++        reduced_size = int(__import__('numpy').prod([mask.shape[i] for i in reduced_axes]))
++        null_mask = (reduced_size - mask.sum(axis=reduced_axes) - min_count) < 0
++        if null_mask.any():
++            dtype, fill_value = __import__('xarray').core.dtypes.maybe_promote(result.dtype)
++            result = result.astype(dtype)
++            result[null_mask] = fill_value
++        return result
+ 
++    # Single-axis reduction
+     if axis is not None and getattr(result, "ndim", False):
+-        null_mask = (mask.shape[axis] - mask.sum(axis) - min_count) < 0
++        axis_size = mask.shape[axis]
++        null_mask = (axis_size - mask.sum(axis=axis) - min_count) < 0
+         if null_mask.any():
+-            dtype, fill_value = dtypes.maybe_promote(result.dtype)
++            dtype, fill_value = __import__('xarray').core.dtypes.maybe_promote(result.dtype)
+             result = result.astype(dtype)
+             result[null_mask] = fill_value
++        return result
+ 
+-    elif getattr(result, "dtype", None) not in dtypes.NAT_TYPES:
++    elif getattr(result, "dtype", None) not in __import__('xarray').core.dtypes.NAT_TYPES:
+         null_mask = mask.size - mask.sum()
+         if null_mask < min_count:
+-            result = np.nan
++            result = __import__('numpy').nan
++        return result
+ 
+     return result
+ 
